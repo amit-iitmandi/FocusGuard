@@ -11,6 +11,9 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import com.focusguard.app.domain.ForegroundResolver
+import com.focusguard.app.domain.SimpleEventType
+import com.focusguard.app.domain.SimpleUsageEvent
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -139,33 +142,34 @@ class UsageTracker(private val context: Context) {
         }.sortedBy { it.appLabel.lowercase() }
     }
 
-    /** Returns the package name of the app currently in the foreground (30-min event window + fallback). */
+    /** Returns the package name of the app currently active using per-activity event reconstruction. */
     fun getForegroundPackage(fallbackPkg: String? = null): String? {
         val mgr = usageStatsManager ?: return fallbackPkg
         val now = System.currentTimeMillis()
         val events = mgr.queryEvents(now - 30 * 60_000L, now) ?: return fallbackPkg
         val event = UsageEvents.Event()
-        var latestPkg: String? = null
-        var latestTime = 0L
+        val parsed = ArrayList<SimpleUsageEvent>(64)
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (event.timeStamp >= latestTime) {
-                        latestTime = event.timeStamp
-                        latestPkg = event.packageName
-                    }
-                }
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    if (event.timeStamp >= latestTime) {
-                        latestTime = event.timeStamp
-                        latestPkg = null
-                    }
-                }
-            }
+            val pkg = event.packageName ?: continue
+            val mapped = when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> SimpleEventType.RESUMED
+                UsageEvents.Event.ACTIVITY_PAUSED -> SimpleEventType.PAUSED
+                UsageEvents.Event.ACTIVITY_STOPPED -> SimpleEventType.STOPPED
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> SimpleEventType.SCREEN_OFF
+                else -> null
+            } ?: continue
+            parsed.add(
+                SimpleUsageEvent(
+                    packageName = pkg,
+                    className = event.className.orEmpty(),
+                    type = mapped,
+                    timestamp = event.timeStamp
+                )
+            )
         }
-        return latestPkg ?: fallbackPkg
+        return ForegroundResolver.resolve(parsed, fallbackPkg)
     }
 
     /** Computes accurate foreground usage & launch counts for today using UsageEvents. */

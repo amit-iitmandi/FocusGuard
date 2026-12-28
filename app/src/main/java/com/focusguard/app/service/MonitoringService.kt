@@ -42,6 +42,7 @@ class MonitoringService : Service() {
     private var lastNotifiedBlockedPkg: String? = null
     private var lastNotifiedBlockedAt: Long = 0L
     private var lastSummaryRefreshAt: Long = 0L
+    private var cachedUsageDateKey: String = ""
     private var cachedUsageByPkg: Map<String, Long> = emptyMap()
 
     override fun onCreate() {
@@ -116,10 +117,20 @@ class MonitoringService : Service() {
                     activeSession = null
                 }
 
-                // Refresh today's usage map every ~4 seconds for snappy enforcement
-                if (now - lastSummaryRefreshAt >= 4_000L) {
+                // Refresh today's usage map every ~3 seconds; merge monotonically within the same day
+                if (now - lastSummaryRefreshAt >= 3_000L || cachedUsageDateKey != todayKey) {
                     val summary = tracker.getTodaySummary()
-                    cachedUsageByPkg = summary.apps.associate { it.packageName to it.usageMillis }
+                    val fresh = summary.apps.associate { it.packageName to it.usageMillis }
+                    if (cachedUsageDateKey != todayKey) {
+                        cachedUsageDateKey = todayKey
+                        cachedUsageByPkg = fresh
+                    } else if (fresh.isNotEmpty()) {
+                        val merged = cachedUsageByPkg.toMutableMap()
+                        for ((pkg, ms) in fresh) {
+                            merged[pkg] = maxOf(merged[pkg] ?: 0L, ms)
+                        }
+                        cachedUsageByPkg = merged
+                    }
                     lastSummaryRefreshAt = now
 
                     if (prefs.warningEnabled) {
@@ -146,7 +157,7 @@ class MonitoringService : Service() {
                 if (fgPkg == null || fgPkg == packageName || fgPkg in tracker.essentialPackages) {
                     overlayBlocker.dismiss()
                     lastLoggedPkg = null
-                    delay(1_000L)
+                    delay(450L)
                     continue
                 }
 
@@ -230,7 +241,30 @@ class MonitoringService : Service() {
             } catch (_: Exception) {
                 // Keep monitor resilient on OEM edge cases
             }
-            delay(1_000L)
+            delay(450L)
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        val app = application as FocusGuardApp
+        scope.launch {
+            val prefs = app.container.preferences.getOnce()
+            if (prefs.monitoringEnabled && app.container.usageTracker.hasUsageStatsPermission()) {
+                val restartIntent = Intent(applicationContext, MonitoringService::class.java)
+                val pending = PendingIntent.getService(
+                    applicationContext,
+                    99,
+                    restartIntent,
+                    PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val am = getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
+                am?.set(
+                    android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    android.os.SystemClock.elapsedRealtime() + 1_500L,
+                    pending
+                )
+            }
         }
     }
 

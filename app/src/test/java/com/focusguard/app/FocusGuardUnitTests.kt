@@ -5,6 +5,9 @@ import com.focusguard.app.data.local.FocusSessionEntity
 import com.focusguard.app.data.local.ScheduleEntity
 import com.focusguard.app.domain.BlockReason
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.ForegroundResolver
+import com.focusguard.app.domain.SimpleEventType
+import com.focusguard.app.domain.SimpleUsageEvent
 import com.focusguard.app.security.PinHasher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,5 +141,47 @@ class FocusGuardUnitTests {
         assertFalse(PinHasher.verifyPin("7392", salt, hash))
         assertTrue(PinHasher.isValidPin("1234"))
         assertFalse(PinHasher.isValidPin("12"))
+    }
+
+    @Test
+    fun foregroundResolver_recentsAndReturnToBlockedApp() {
+        val yt = "com.google.android.youtube"
+        val launcher = "com.google.android.apps.nexuslauncher"
+
+        // Open YouTube -> open Recents -> tap YouTube again
+        val events = listOf(
+            SimpleUsageEvent(yt, "MainActivity", SimpleEventType.RESUMED, 100),
+            SimpleUsageEvent(yt, "MainActivity", SimpleEventType.PAUSED, 200),
+            SimpleUsageEvent(launcher, "RecentsActivity", SimpleEventType.RESUMED, 210),
+            SimpleUsageEvent(launcher, "RecentsActivity", SimpleEventType.PAUSED, 300),
+            SimpleUsageEvent(yt, "MainActivity", SimpleEventType.RESUMED, 310),
+            SimpleUsageEvent(launcher, "RecentsActivity", SimpleEventType.STOPPED, 320)
+        )
+        assertEquals(yt, ForegroundResolver.resolve(events))
+    }
+
+    @Test
+    fun foregroundResolver_ignoresPhantomLauncherAfterPauseAndHandlesScreenOff() {
+        val yt = "com.google.android.youtube"
+        val launcher = "com.sec.android.app.launcher"
+
+        // User cancels Recents swipe back into YouTube (launcher resumed then paused)
+        val events = listOf(
+            SimpleUsageEvent(yt, "Main", SimpleEventType.RESUMED, 100),
+            SimpleUsageEvent(launcher, "Recents", SimpleEventType.RESUMED, 150),
+            SimpleUsageEvent(launcher, "Recents", SimpleEventType.PAUSED, 180)
+        )
+        assertEquals(yt, ForegroundResolver.resolve(events))
+
+        // Screen turns off -> null
+        val offEvents = events + SimpleUsageEvent("android", "", SimpleEventType.SCREEN_OFF, 250)
+        assertNull(ForegroundResolver.resolve(offEvents, fallbackPkg = yt))
+
+        // Notification shade ignored
+        val shadeEvents = listOf(
+            SimpleUsageEvent(yt, "Main", SimpleEventType.RESUMED, 100),
+            SimpleUsageEvent("com.android.systemui", "Shade", SimpleEventType.RESUMED, 140)
+        )
+        assertEquals(yt, ForegroundResolver.resolve(shadeEvents))
     }
 }
