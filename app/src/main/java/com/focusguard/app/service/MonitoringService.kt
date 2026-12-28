@@ -19,6 +19,7 @@ import com.focusguard.app.MainActivity
 import com.focusguard.app.R
 import com.focusguard.app.domain.BlockReason
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.NudgeMessages
 import com.focusguard.app.ui.screens.block.BlockOverlayActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,10 @@ class MonitoringService : Service() {
     private var lastSummaryRefreshAt: Long = 0L
     private var cachedUsageDateKey: String = ""
     private var cachedUsageByPkg: Map<String, Long> = emptyMap()
+    private var sessionAppPkg: String? = null
+    private var sessionStartMillis: Long = 0L
+    private var sessionLastNudgedStep: Int = 0
+    private var nudgeSeed: Int = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -96,6 +101,9 @@ class MonitoringService : Service() {
                 if (powerManager != null && !powerManager.isInteractive) {
                     overlayBlocker.dismiss()
                     trackedForegroundPkg = null
+                    sessionAppPkg = null
+                    sessionStartMillis = 0L
+                    sessionLastNudgedStep = 0
                     delay(3_000L)
                     continue
                 }
@@ -157,8 +165,18 @@ class MonitoringService : Service() {
                 if (fgPkg == null || fgPkg == packageName || fgPkg in tracker.essentialPackages) {
                     overlayBlocker.dismiss()
                     lastLoggedPkg = null
+                    sessionAppPkg = null
+                    sessionStartMillis = 0L
+                    sessionLastNudgedStep = 0
                     delay(450L)
                     continue
+                }
+
+                // Track continuous single-sitting usage in current app
+                if (fgPkg != sessionAppPkg) {
+                    sessionAppPkg = fgPkg
+                    sessionStartMillis = now
+                    sessionLastNudgedStep = 0
                 }
 
                 val schedules = repo.getEnabledSchedulesOnce()
@@ -178,13 +196,22 @@ class MonitoringService : Service() {
                     todayKey = todayKey
                 )
 
+                val appLabel = tracker.getAppLabel(fgPkg)
+
                 if (decision != null) {
-                    val appLabel = tracker.getAppLabel(fgPkg)
                     if (fgPkg != lastLoggedPkg || (now - lastLoggedAt) >= 15_000L) {
                         lastLoggedPkg = fgPkg
                         lastLoggedAt = now
                         repo.logBlockEvent(fgPkg, appLabel, decision.reason.key)
                     }
+
+                    val quote = NudgeMessages.buildOverlayQuote(
+                        tone = prefs.nudgeTone,
+                        customTemplate = prefs.customNudgeMessage,
+                        appLabel = appLabel,
+                        durationLabel = BlockingRules.formatDuration(usedMs),
+                        seed = nudgeSeed
+                    )
 
                     if (tracker.hasOverlayPermission()) {
                         // Instant real WindowManager overlay right on top of YouTube / blocked app!
@@ -197,6 +224,7 @@ class MonitoringService : Service() {
                             canSnooze = decision.reason == BlockReason.DAILY_LIMIT && !decision.strictMode,
                             strictMode = decision.strictMode,
                             cooldownSeconds = prefs.strictCooldownSeconds,
+                            quoteMessage = quote,
                             onGrantFiveMinutes = { pkg ->
                                 scope.launch {
                                     repo.grantBonusMinutes(pkg, 5)
@@ -237,6 +265,30 @@ class MonitoringService : Service() {
                 } else {
                     overlayBlocker.dismiss()
                     lastLoggedPkg = null
+
+                    // Creative / custom long-session check-in nudge
+                    if (prefs.longUseNudgeEnabled && sessionStartMillis > 0L) {
+                        val intervalMs = prefs.longUseIntervalMinutes * 60_000L
+                        val elapsedMs = now - sessionStartMillis
+                        val currentStep = (elapsedMs / intervalMs).toInt()
+                        if (currentStep >= 1 && currentStep > sessionLastNudgedStep) {
+                            sessionLastNudgedStep = currentStep
+                            val totalMinutes = currentStep * prefs.longUseIntervalMinutes
+                            val msg = NudgeMessages.buildCheckIn(
+                                tone = prefs.nudgeTone,
+                                customTemplate = prefs.customNudgeMessage,
+                                appLabel = appLabel,
+                                minutes = totalMinutes,
+                                seed = nudgeSeed++
+                            )
+                            postAlert(
+                                id = NUDGE_NOTIFICATION_ID,
+                                title = msg.title,
+                                body = msg.body,
+                                contentIntent = buildMainPendingIntent(NUDGE_NOTIFICATION_ID)
+                            )
+                        }
+                    }
                 }
             } catch (_: Exception) {
                 // Keep monitor resilient on OEM edge cases
@@ -319,6 +371,7 @@ class MonitoringService : Service() {
         const val NOTIFICATION_ID = 1001
         const val FOCUS_DONE_NOTIFICATION_ID = 2002
         const val BLOCK_ALERT_NOTIFICATION_ID = 3003
+        const val NUDGE_NOTIFICATION_ID = 4004
         const val ACTION_STOP = "com.focusguard.app.action.STOP"
 
         fun start(context: Context) {

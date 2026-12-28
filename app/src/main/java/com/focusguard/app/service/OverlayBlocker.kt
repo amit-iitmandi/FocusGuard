@@ -39,6 +39,7 @@ class OverlayBlocker(private val context: Context) {
         canSnooze: Boolean,
         strictMode: Boolean,
         cooldownSeconds: Int,
+        quoteMessage: String? = null,
         onGrantFiveMinutes: (String) -> Unit
     ) {
         if (!Settings.canDrawOverlays(context)) return
@@ -112,9 +113,10 @@ class OverlayBlocker(private val context: Context) {
             }
 
             val calmNote = TextView(context).apply {
-                text = "Take a quiet breath. You set this boundary to protect your attention."
-                setTextColor(Color.parseColor("#7D7B73"))
-                textSize = 12.5f
+                text = quoteMessage?.takeIf { it.isNotBlank() }
+                    ?: "Take a quiet breath. You set this boundary to protect your attention."
+                setTextColor(Color.parseColor("#9B978C"))
+                textSize = 13f
                 typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
                 gravity = Gravity.CENTER
             }

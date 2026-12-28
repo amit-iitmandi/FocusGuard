@@ -6,6 +6,8 @@ import com.focusguard.app.data.local.ScheduleEntity
 import com.focusguard.app.domain.BlockReason
 import com.focusguard.app.domain.BlockingRules
 import com.focusguard.app.domain.ForegroundResolver
+import com.focusguard.app.domain.NudgeMessages
+import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.domain.SimpleEventType
 import com.focusguard.app.domain.SimpleUsageEvent
 import com.focusguard.app.security.PinHasher
@@ -183,5 +185,33 @@ class FocusGuardUnitTests {
             SimpleUsageEvent("com.android.systemui", "Shade", SimpleEventType.RESUMED, 140)
         )
         assertEquals(yt, ForegroundResolver.resolve(shadeEvents))
+    }
+
+    @Test
+    fun nudgeMessages_supportsCustomPlaceholdersAndFallback() {
+        val custom = NudgeMessages.buildCheckIn(
+            tone = NudgeTone.CUSTOM,
+            customTemplate = "Hey, close {app} — that's {time}!",
+            appLabel = "YouTube",
+            minutes = 25
+        )
+        assertEquals("Hey, close YouTube — that's 25m!", custom.body)
+
+        val fallback = NudgeMessages.buildCheckIn(
+            tone = NudgeTone.CUSTOM,
+            customTemplate = "   ",
+            appLabel = "Instagram",
+            minutes = 20,
+            seed = 0
+        )
+        assertTrue(fallback.body.contains("Instagram"))
+        assertTrue(fallback.body.contains("20m"))
+
+        val quote = NudgeMessages.buildOverlayQuote(
+            tone = NudgeTone.CUSTOM,
+            customTemplate = "Finish your chapter before {app}",
+            appLabel = "YouTube"
+        )
+        assertEquals("Finish your chapter before YouTube", quote)
     }
 }

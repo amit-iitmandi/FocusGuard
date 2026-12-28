@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.security.PinHasher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,10 @@ data class FocusPreferences(
     val dailyGoalMinutes: Int = 180,
     val warningEnabled: Boolean = true,
     val strictCooldownSeconds: Int = 10,
+    val longUseNudgeEnabled: Boolean = true,
+    val longUseIntervalMinutes: Int = 20,
+    val nudgeTone: NudgeTone = NudgeTone.WITTY,
+    val customNudgeMessage: String = "",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useDynamicColor: Boolean = false,
     val pinLockEnabled: Boolean = false,
@@ -40,6 +45,10 @@ class PreferencesManager(private val context: Context) {
         val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
         val WARNING_ENABLED = booleanPreferencesKey("warning_enabled")
         val STRICT_COOLDOWN = intPreferencesKey("strict_cooldown")
+        val LONG_USE_NUDGE_ENABLED = booleanPreferencesKey("long_use_nudge_enabled")
+        val LONG_USE_INTERVAL = intPreferencesKey("long_use_interval_minutes")
+        val NUDGE_TONE = stringPreferencesKey("nudge_tone")
+        val CUSTOM_NUDGE_MESSAGE = stringPreferencesKey("custom_nudge_message")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val PIN_ENABLED = booleanPreferencesKey("pin_enabled")
@@ -54,6 +63,10 @@ class PreferencesManager(private val context: Context) {
             dailyGoalMinutes = p[Keys.DAILY_GOAL_MINUTES] ?: 180,
             warningEnabled = p[Keys.WARNING_ENABLED] ?: true,
             strictCooldownSeconds = p[Keys.STRICT_COOLDOWN] ?: 10,
+            longUseNudgeEnabled = p[Keys.LONG_USE_NUDGE_ENABLED] ?: true,
+            longUseIntervalMinutes = p[Keys.LONG_USE_INTERVAL] ?: 20,
+            nudgeTone = NudgeTone.fromKey(p[Keys.NUDGE_TONE]),
+            customNudgeMessage = p[Keys.CUSTOM_NUDGE_MESSAGE].orEmpty(),
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
             useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
             pinLockEnabled = (p[Keys.PIN_ENABLED] ?: false) && !p[Keys.PIN_HASH].isNullOrBlank(),
@@ -77,6 +90,22 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setStrictCooldownSeconds(seconds: Int) {
         context.dataStore.edit { it[Keys.STRICT_COOLDOWN] = seconds.coerceIn(0, 60) }
+    }
+
+    suspend fun setLongUseNudgeEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.LONG_USE_NUDGE_ENABLED] = enabled }
+    }
+
+    suspend fun setLongUseIntervalMinutes(minutes: Int) {
+        context.dataStore.edit { it[Keys.LONG_USE_INTERVAL] = minutes.coerceIn(1, 180) }
+    }
+
+    suspend fun setNudgeTone(tone: NudgeTone) {
+        context.dataStore.edit { it[Keys.NUDGE_TONE] = tone.key }
+    }
+
+    suspend fun setCustomNudgeMessage(message: String) {
+        context.dataStore.edit { it[Keys.CUSTOM_NUDGE_MESSAGE] = message.take(220) }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

@@ -75,11 +75,22 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Send
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.BuildConfig
+import com.focusguard.app.FocusGuardApp
+import com.focusguard.app.R
 import com.focusguard.app.data.prefs.FocusPreferences
 import com.focusguard.app.data.prefs.PreferencesManager
 import com.focusguard.app.data.prefs.ThemeMode
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.NudgeMessages
+import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.security.PinHasher
 import com.focusguard.app.service.MonitoringService
 import com.focusguard.app.ui.components.VerifyPinDialog
@@ -89,7 +100,7 @@ import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     preferences: PreferencesManager,
@@ -106,6 +117,9 @@ fun SettingsScreen(
     var showCooldownDialog by remember { mutableStateOf(false) }
     var showPinSetupDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showNudgeIntervalDialog by remember { mutableStateOf(false) }
+    var showNudgeToneDialog by remember { mutableStateOf(false) }
+    var showCustomNudgeDialog by remember { mutableStateOf(false) }
     var pendingPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -294,6 +308,146 @@ fun SettingsScreen(
         )
     }
 
+    if (showNudgeIntervalDialog) {
+        AlertDialog(
+            onDismissRequest = { showNudgeIntervalDialog = false },
+            title = { Text("Check-in interval", style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Send a gentle reminder when you stay continuously inside the same app for:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(15, 20, 30, 45, 60).forEach { min ->
+                            FilterChip(
+                                selected = prefs.longUseIntervalMinutes == min,
+                                onClick = {
+                                    scope.launch { preferences.setLongUseIntervalMinutes(min) }
+                                    showNudgeIntervalDialog = false
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                label = { Text(BlockingRules.formatDurationMinutes(min)) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNudgeIntervalDialog = false }) { Text("Close") } }
+        )
+    }
+
+    if (showNudgeToneDialog) {
+        AlertDialog(
+            onDismissRequest = { showNudgeToneDialog = false },
+            title = { Text("Message tone", style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    NudgeTone.entries.forEach { tone ->
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch { preferences.setNudgeTone(tone) }
+                                    showNudgeToneDialog = false
+                                    if (tone == NudgeTone.CUSTOM && prefs.customNudgeMessage.isBlank()) {
+                                        showCustomNudgeDialog = true
+                                    }
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            RadioButton(selected = prefs.nudgeTone == tone, onClick = null)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(tone.label, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = if (tone == NudgeTone.CUSTOM && prefs.customNudgeMessage.isBlank()) {
+                                        "Tap to write your own message using {app} & {time}"
+                                    } else {
+                                        "\"${NudgeMessages.sampleForTone(tone, prefs.customNudgeMessage)}\""
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNudgeToneDialog = false }) { Text("Close") } }
+        )
+    }
+
+    if (showCustomNudgeDialog) {
+        var draft by remember(prefs.customNudgeMessage) {
+            mutableStateOf(
+                prefs.customNudgeMessage.ifBlank {
+                    "Pause for a second — you've been on {app} for {time}."
+                }
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { showCustomNudgeDialog = false },
+            title = { Text("Your custom message", style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Write your own reminder. Tap a chip to insert the app name or elapsed time:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { if (it.length <= 220) draft = it },
+                        label = { Text("Reminder message") },
+                        minLines = 3,
+                        maxLines = 4,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { draft = "$draft {app}".trimStart() },
+                            shape = RoundedCornerShape(10.dp),
+                            label = { Text("+ {app}") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { draft = "$draft {time}".trimStart() },
+                            shape = RoundedCornerShape(10.dp),
+                            label = { Text("+ {time}") }
+                        )
+                    }
+                    Text(
+                        text = "Preview: \"${NudgeMessages.formatTemplate(draft, "YouTube", "20m")}\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = draft.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            preferences.setCustomNudgeMessage(draft.trim())
+                            preferences.setNudgeTone(NudgeTone.CUSTOM)
+                            snackbar.showSnackbar("Custom message saved")
+                        }
+                        showCustomNudgeDialog = false
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showCustomNudgeDialog = false }) { Text("Cancel") } }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -365,6 +519,69 @@ fun SettingsScreen(
                     onCheckedChange = { enabled ->
                         if (enabled) showPinSetupDialog = true
                         else guard { scope.launch { preferences.disablePin() } }
+                    }
+                )
+            }
+
+            SectionLabel("Check-in Messages")
+            CardGroup {
+                SwitchRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "Long-use nudges",
+                    subtitle = "Send a creative check-in during long sessions",
+                    checked = prefs.longUseNudgeEnabled,
+                    onCheckedChange = { scope.launch { preferences.setLongUseNudgeEnabled(it) } }
+                )
+                ActionRow(
+                    icon = Icons.Outlined.Timer,
+                    title = "Check-in interval",
+                    subtitle = "Every ${BlockingRules.formatDurationMinutes(prefs.longUseIntervalMinutes)} in one sitting",
+                    onClick = { showNudgeIntervalDialog = true }
+                )
+                ActionRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "Message tone",
+                    subtitle = prefs.nudgeTone.label,
+                    onClick = { showNudgeToneDialog = true }
+                )
+                ActionRow(
+                    icon = Icons.Outlined.EditNote,
+                    title = "Custom message",
+                    subtitle = if (prefs.customNudgeMessage.isBlank()) {
+                        "Write your own reminder with {app} & {time}"
+                    } else {
+                        "\"${prefs.customNudgeMessage}\""
+                    },
+                    onClick = { showCustomNudgeDialog = true }
+                )
+                ActionRow(
+                    icon = Icons.Outlined.Send,
+                    title = "Send test nudge",
+                    subtitle = "Preview your notification right now",
+                    onClick = {
+                        val canNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                        if (!canNotify) {
+                            scope.launch { snackbar.showSnackbar("Allow Notifications below first") }
+                        } else {
+                            val msg = NudgeMessages.buildCheckIn(
+                                tone = prefs.nudgeTone,
+                                customTemplate = prefs.customNudgeMessage,
+                                appLabel = "YouTube",
+                                minutes = prefs.longUseIntervalMinutes,
+                                seed = (System.currentTimeMillis() / 1000L).toInt()
+                            )
+                            val notif = NotificationCompat.Builder(context, FocusGuardApp.ALERTS_CHANNEL_ID)
+                                .setSmallIcon(R.drawable.ic_notification)
+                                .setContentTitle(msg.title)
+                                .setContentText(msg.body)
+                                .setStyle(NotificationCompat.BigTextStyle().bigText(msg.body))
+                                .setAutoCancel(true)
+                                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                                .build()
+                            NotificationManagerCompat.from(context).notify(MonitoringService.NUDGE_NOTIFICATION_ID, notif)
+                            scope.launch { snackbar.showSnackbar("Test nudge sent!") }
+                        }
                     }
                 )
             }
