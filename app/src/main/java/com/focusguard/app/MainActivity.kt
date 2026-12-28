@@ -1,0 +1,146 @@
+package com.focusguard.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.focusguard.app.data.prefs.FocusPreferences
+import com.focusguard.app.service.MonitoringService
+import com.focusguard.app.ui.screens.dashboard.DashboardScreen
+import com.focusguard.app.ui.screens.focus.FocusScreen
+import com.focusguard.app.ui.screens.limits.LimitsScreen
+import com.focusguard.app.ui.screens.schedules.SchedulesScreen
+import com.focusguard.app.ui.screens.settings.SettingsScreen
+import com.focusguard.app.ui.theme.FocusGuardTheme
+
+private data class NavTab(val route: String, val label: String, val icon: ImageVector)
+
+private val bottomTabs = listOf(
+    NavTab("dashboard", "Dashboard", Icons.Outlined.Insights),
+    NavTab("limits", "Limits", Icons.Outlined.HourglassTop),
+    NavTab("schedules", "Schedules", Icons.Outlined.Schedule),
+    NavTab("focus", "Focus", Icons.Outlined.Timer)
+)
+
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val container = (application as FocusGuardApp).container
+
+        setContent {
+            val prefs by container.preferences.preferencesFlow.collectAsState(initial = FocusPreferences())
+            val navController = rememberNavController()
+            val backStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = backStackEntry?.destination?.route
+
+            LaunchedEffect(prefs.monitoringEnabled) {
+                if (prefs.monitoringEnabled && container.usageTracker.hasUsageStatsPermission()) {
+                    MonitoringService.start(this@MainActivity)
+                }
+            }
+
+            FocusGuardTheme(
+                themeMode = prefs.themeMode,
+                dynamicColor = prefs.useDynamicColor
+            ) {
+                Scaffold(
+                    bottomBar = {
+                        if (currentRoute != "settings") {
+                            NavigationBar {
+                                bottomTabs.forEach { tab ->
+                                    NavigationBarItem(
+                                        selected = currentRoute == tab.route,
+                                        onClick = {
+                                            navController.navigate(tab.route) {
+                                                popUpTo("dashboard") { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                        label = { Text(tab.label) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                ) { innerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = "dashboard",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        composable("dashboard") {
+                            DashboardScreen(
+                                repository = container.repository,
+                                usageTracker = container.usageTracker,
+                                preferences = container.preferences,
+                                onGoToLimits = { navController.navigate("limits") },
+                                onGoToFocus = { navController.navigate("focus") },
+                                onOpenSettings = { navController.navigate("settings") }
+                            )
+                        }
+                        composable("limits") {
+                            LimitsScreen(
+                                repository = container.repository,
+                                usageTracker = container.usageTracker,
+                                preferences = container.preferences
+                            )
+                        }
+                        composable("schedules") {
+                            SchedulesScreen(
+                                repository = container.repository,
+                                usageTracker = container.usageTracker,
+                                preferences = container.preferences
+                            )
+                        }
+                        composable("focus") {
+                            FocusScreen(
+                                repository = container.repository,
+                                usageTracker = container.usageTracker
+                            )
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                preferences = container.preferences,
+                                usageTracker = container.usageTracker,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val container = (application as FocusGuardApp).container
+        if (container.usageTracker.hasUsageStatsPermission()) {
+            runCatching { MonitoringService.start(this) }
+        }
+    }
+}

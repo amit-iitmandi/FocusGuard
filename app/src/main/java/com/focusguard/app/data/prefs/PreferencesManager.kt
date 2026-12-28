@@ -1,0 +1,118 @@
+package com.focusguard.app.data.prefs
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.focusguard.app.security.PinHasher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "focus_guard_settings")
+
+enum class ThemeMode(val key: String, val label: String) {
+    SYSTEM("SYSTEM", "Follow system"),
+    LIGHT("LIGHT", "Light"),
+    DARK("DARK", "Dark");
+
+    companion object {
+        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: SYSTEM
+    }
+}
+
+data class FocusPreferences(
+    val monitoringEnabled: Boolean = true,
+    val dailyGoalMinutes: Int = 180,
+    val warningEnabled: Boolean = true,
+    val strictCooldownSeconds: Int = 10,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val useDynamicColor: Boolean = true,
+    val pinLockEnabled: Boolean = false,
+    val hasSeeded: Boolean = false
+)
+
+class PreferencesManager(private val context: Context) {
+    private object Keys {
+        val MONITORING_ENABLED = booleanPreferencesKey("monitoring_enabled")
+        val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
+        val WARNING_ENABLED = booleanPreferencesKey("warning_enabled")
+        val STRICT_COOLDOWN = intPreferencesKey("strict_cooldown")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val PIN_ENABLED = booleanPreferencesKey("pin_enabled")
+        val PIN_HASH = stringPreferencesKey("pin_hash")
+        val PIN_SALT = stringPreferencesKey("pin_salt")
+        val HAS_SEEDED = booleanPreferencesKey("has_seeded")
+    }
+
+    val preferencesFlow: Flow<FocusPreferences> = context.dataStore.data.map { p ->
+        FocusPreferences(
+            monitoringEnabled = p[Keys.MONITORING_ENABLED] ?: true,
+            dailyGoalMinutes = p[Keys.DAILY_GOAL_MINUTES] ?: 180,
+            warningEnabled = p[Keys.WARNING_ENABLED] ?: true,
+            strictCooldownSeconds = p[Keys.STRICT_COOLDOWN] ?: 10,
+            themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
+            useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: true,
+            pinLockEnabled = (p[Keys.PIN_ENABLED] ?: false) && !p[Keys.PIN_HASH].isNullOrBlank(),
+            hasSeeded = p[Keys.HAS_SEEDED] ?: false
+        )
+    }
+
+    suspend fun getOnce(): FocusPreferences = preferencesFlow.first()
+
+    suspend fun setMonitoringEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.MONITORING_ENABLED] = enabled }
+    }
+
+    suspend fun setDailyGoalMinutes(minutes: Int) {
+        context.dataStore.edit { it[Keys.DAILY_GOAL_MINUTES] = minutes.coerceIn(30, 720) }
+    }
+
+    suspend fun setWarningEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.WARNING_ENABLED] = enabled }
+    }
+
+    suspend fun setStrictCooldownSeconds(seconds: Int) {
+        context.dataStore.edit { it[Keys.STRICT_COOLDOWN] = seconds.coerceIn(0, 60) }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.key }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setHasSeeded(seeded: Boolean) {
+        context.dataStore.edit { it[Keys.HAS_SEEDED] = seeded }
+    }
+
+    suspend fun setPin(pin: String) {
+        val salt = PinHasher.generateSalt()
+        val hash = PinHasher.hashPin(pin, salt)
+        context.dataStore.edit {
+            it[Keys.PIN_SALT] = salt
+            it[Keys.PIN_HASH] = hash
+            it[Keys.PIN_ENABLED] = true
+        }
+    }
+
+    suspend fun verifyPin(pin: String): Boolean {
+        val prefs = context.dataStore.data.first()
+        val salt = prefs[Keys.PIN_SALT] ?: return false
+        val hash = prefs[Keys.PIN_HASH] ?: return false
+        return PinHasher.verifyPin(pin, salt, hash)
+    }
+
+    suspend fun disablePin() {
+        context.dataStore.edit {
+            it[Keys.PIN_ENABLED] = false
+            it.remove(Keys.PIN_HASH)
+            it.remove(Keys.PIN_SALT)
+        }
+    }
+}

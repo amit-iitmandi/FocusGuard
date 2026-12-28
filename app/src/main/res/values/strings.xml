@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">FocusGuard</string>
+    <string name="monitor_channel_name">Usage Monitoring</string>
+    <string name="monitor_channel_desc">Keeps app limits and blocking schedules active</string>
+    <string name="alerts_channel_name">Limit Warnings</string>
+    <string name="alerts_channel_desc">Alerts before an app reaches its daily limit</string>
+</resources>
