@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -26,6 +25,7 @@ import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,18 +48,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.data.repository.FocusRepository
 import com.focusguard.app.domain.BlockingRules
 import com.focusguard.app.ui.components.MultiAppPickerDialog
 import com.focusguard.app.ui.theme.FocusTeal
+import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.InstalledAppInfo
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,26 +112,37 @@ fun FocusScreen(
         )
     }
 
+    val cardBorder = classicCardBorder()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("Focus Timer", style = MaterialTheme.typography.headlineLarge)
-            Text(
-                "Quick-block distracting apps for an instant deep-work sprint",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column {
+                Text(
+                    "CHRONOGRAPH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text("Focus Session", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    "Uninterrupted sprints with distracting apps held at bay.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         item {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = cardBorder,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 val session = activeSession
@@ -143,60 +156,93 @@ fun FocusScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(session.label, style = MaterialTheme.typography.titleLarge, color = FocusTeal)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier.size(190.dp), contentAlignment = Alignment.Center) {
-                            val track = MaterialTheme.colorScheme.surfaceContainerHighest
+                        Text(
+                            text = session.label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Box(modifier = Modifier.size(216.dp), contentAlignment = Alignment.Center) {
+                            val track = MaterialTheme.colorScheme.outlineVariant
+                            val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            val arcColor = MaterialTheme.colorScheme.primary
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
-                                val inset = stroke.width / 2f
-                                val sz = Size(size.width - stroke.width, size.height - stroke.width)
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val outerR = size.minDimension / 2f
+                                for (i in 0 until 60) {
+                                    val angle = Math.toRadians((i * 6.0) - 90.0)
+                                    val major = i % 5 == 0
+                                    val innerR = outerR - if (major) 10.dp.toPx() else 5.dp.toPx()
+                                    drawLine(
+                                        color = if (major) tickColor.copy(alpha = 0.65f) else tickColor,
+                                        start = Offset(
+                                            center.x + (outerR * cos(angle)).toFloat(),
+                                            center.y + (outerR * sin(angle)).toFloat()
+                                        ),
+                                        end = Offset(
+                                            center.x + (innerR * cos(angle)).toFloat(),
+                                            center.y + (innerR * sin(angle)).toFloat()
+                                        ),
+                                        strokeWidth = if (major) 1.5.dp.toPx() else 0.8.dp.toPx()
+                                    )
+                                }
+                                val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                                val inset = 20.dp.toPx()
+                                val sz = Size(size.width - inset * 2, size.height - inset * 2)
                                 drawArc(track, 0f, 360f, false, Offset(inset, inset), sz, style = stroke)
-                                drawArc(FocusTeal, -90f, 360f * frac, false, Offset(inset, inset), sz, style = stroke)
+                                drawArc(arcColor, -90f, 360f * frac, false, Offset(inset, inset), sz, style = stroke)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = "%02d:%02d".format(mins, secs),
                                     style = MaterialTheme.typography.displaySmall
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "${session.packages.size} apps blocked",
+                                    text = "${session.packages.size} APPS PAUSED",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                         OutlinedButton(
                             onClick = { scope.launch { repository.stopAllSessions() } },
-                            shape = RoundedCornerShape(14.dp)
+                            border = cardBorder,
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Icon(Icons.Outlined.Stop, null, tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Outlined.Stop, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("End session early", color = MaterialTheme.colorScheme.error)
+                            Text("End session", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 } else {
                     Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         OutlinedTextField(
                             value = label,
                             onValueChange = { label = it },
-                            label = { Text("Session goal") },
+                            label = { Text("Intention") },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Text("Duration", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "DURATION",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 45, 60, 90).forEach { m ->
                                 FilterChip(
                                     selected = durationMinutes == m,
                                     onClick = { durationMinutes = m },
+                                    shape = RoundedCornerShape(10.dp),
                                     label = { Text(BlockingRules.formatDurationMinutes(m)) }
                                 )
                             }
@@ -204,9 +250,10 @@ fun FocusScreen(
                         OutlinedButton(
                             onClick = { showAppPicker = true },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            border = cardBorder,
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Choose apps to block (${selectedPackages.size} selected)")
+                            Text("Apps to pause (${selectedPackages.size} selected)")
                         }
                         Button(
                             enabled = selectedPackages.isNotEmpty(),
@@ -216,15 +263,15 @@ fun FocusScreen(
                                     nowMillis = System.currentTimeMillis()
                                 }
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .height(50.dp)
                         ) {
-                            Icon(Icons.Outlined.PlayArrow, null)
+                            Icon(Icons.Outlined.PlayArrow, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Start ${BlockingRules.formatDurationMinutes(durationMinutes)} Focus")
+                            Text("Begin ${BlockingRules.formatDurationMinutes(durationMinutes)} session")
                         }
                     }
                 }
@@ -233,38 +280,57 @@ fun FocusScreen(
 
         if (recentSessions.isNotEmpty()) {
             item {
-                Text("Recent sessions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(
+                    "SESSION LOG",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
             }
-            items(recentSessions.take(8), key = { it.id }) { item ->
+            item {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.CheckCircle,
-                            null,
-                            tint = if (item.completed) FocusTeal else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.label, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "${BlockingRules.formatDurationMinutes(item.durationMinutes)} · ${item.packages.size} apps",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    val shown = recentSessions.take(8)
+                    Column {
+                        shown.forEachIndexed { idx, item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Outlined.CheckCircle,
+                                    null,
+                                    tint = if (item.completed) FocusTeal else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.label, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        "${BlockingRules.formatDurationMinutes(item.durationMinutes)} · ${item.packages.size} apps",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    text = (if (item.completed) "DONE" else if (item.isActive) "LIVE" else "ENDED"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (item.completed) FocusTeal else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (idx < shown.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
                         }
-                        Text(
-                            text = if (item.completed) "Completed" else if (item.isActive) "Active" else "Stopped",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = if (item.completed) FocusTeal else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }

@@ -10,9 +10,12 @@ import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +23,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -36,7 +41,7 @@ import com.focusguard.app.ui.theme.FocusGuardTheme
 private data class NavTab(val route: String, val label: String, val icon: ImageVector)
 
 private val bottomTabs = listOf(
-    NavTab("dashboard", "Dashboard", Icons.Outlined.Insights),
+    NavTab("dashboard", "Today", Icons.Outlined.Insights),
     NavTab("limits", "Limits", Icons.Outlined.HourglassTop),
     NavTab("schedules", "Schedules", Icons.Outlined.Schedule),
     NavTab("focus", "Focus", Icons.Outlined.Timer)
@@ -69,20 +74,33 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         if (currentRoute != "settings") {
-                            NavigationBar {
-                                bottomTabs.forEach { tab ->
-                                    NavigationBarItem(
-                                        selected = currentRoute == tab.route,
-                                        onClick = {
-                                            navController.navigate(tab.route) {
-                                                popUpTo("dashboard") { saveState = true }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
-                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                        label = { Text(tab.label) }
-                                    )
+                            Column {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    tonalElevation = 0.dp
+                                ) {
+                                    bottomTabs.forEach { tab ->
+                                        NavigationBarItem(
+                                            selected = currentRoute == tab.route,
+                                            onClick = {
+                                                navController.navigate(tab.route) {
+                                                    popUpTo("dashboard") { saveState = true }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            ),
+                                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                            label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -29,7 +29,7 @@ data class FocusPreferences(
     val warningEnabled: Boolean = true,
     val strictCooldownSeconds: Int = 10,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val useDynamicColor: Boolean = true,
+    val useDynamicColor: Boolean = false,
     val pinLockEnabled: Boolean = false,
     val hasSeeded: Boolean = false
 )
@@ -55,7 +55,7 @@ class PreferencesManager(private val context: Context) {
             warningEnabled = p[Keys.WARNING_ENABLED] ?: true,
             strictCooldownSeconds = p[Keys.STRICT_COOLDOWN] ?: 10,
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
-            useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: true,
+            useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
             pinLockEnabled = (p[Keys.PIN_ENABLED] ?: false) && !p[Keys.PIN_HASH].isNullOrBlank(),
             hasSeeded = p[Keys.HAS_SEEDED] ?: false
         )

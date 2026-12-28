@@ -3,15 +3,19 @@ package com.focusguard.app.ui.screens.dashboard
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,21 +23,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,14 +47,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -72,13 +70,17 @@ import com.focusguard.app.ui.components.AppIconImage
 import com.focusguard.app.ui.theme.FocusAmber
 import com.focusguard.app.ui.theme.FocusCoral
 import com.focusguard.app.ui.theme.FocusTeal
+import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.DailySummary
 import com.focusguard.app.usage.DailyUsagePoint
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun DashboardScreen(
@@ -90,7 +92,6 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val prefs by preferences.preferencesFlow.collectAsState(initial = FocusPreferences())
     val limits by repository.observeLimits().collectAsState(initial = emptyList())
     val activeSession by repository.observeActiveSession().collectAsState(initial = null)
@@ -121,22 +122,28 @@ fun DashboardScreen(
     }
 
     val limitMap = remember(limits) { limits.associateBy { it.packageName } }
-    val todayKey = remember { LocalDate.now().toString() }
+    val today = remember { LocalDate.now() }
+    val todayKey = today.toString()
+    val dateLabel = remember(today) {
+        today.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
+    }
     val goalMillis = prefs.dailyGoalMinutes * 60_000L
     val progress = (summary.totalMillis.toFloat() / goalMillis.coerceAtLeast(1L)).coerceIn(0f, 1f)
-    val ringColor = when {
+    val gaugeColor = when {
         progress >= 1f -> FocusCoral
         progress >= 0.8f -> FocusAmber
-        else -> FocusTeal
+        else -> MaterialTheme.colorScheme.primary
     }
+    val cardBorder = classicCardBorder()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Editorial Masthead
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -144,19 +151,44 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("FocusGuard", style = MaterialTheme.typography.headlineLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (hasPermission && prefs.monitoringEnabled) FocusTeal else FocusAmber)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (hasPermission && prefs.monitoringEnabled) "FOCUSGUARD · ACTIVE" else "FOCUSGUARD · SETUP",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text("Today", style = MaterialTheme.typography.headlineLarge)
                     Text(
-                        text = if (hasPermission && prefs.monitoringEnabled) "Monitoring active" else "Setup needed",
+                        text = dateLabel,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (hasPermission && prefs.monitoringEnabled) FocusTeal else FocusAmber
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row {
-                    IconButton(onClick = { refreshKey++ }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh usage")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(
+                        onClick = { refreshKey++ },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .border(cardBorder, CircleShape)
+                    ) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh", modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .border(cardBorder, CircleShape)
+                    ) {
+                        Icon(Icons.Outlined.Settings, contentDescription = "Settings", modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -164,33 +196,32 @@ fun DashboardScreen(
 
         if (!hasPermission) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    shape = RoundedCornerShape(20.dp),
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Security, null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Icon(Icons.Outlined.Security, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Enable Usage Access", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            "Grant Usage Access so FocusGuard can track your screen time and enforce your daily limits & schedules. All data stays 100% on your phone.",
+                            "Grant Usage Access so FocusGuard can measure screen time and enforce your daily limits and schedules. Everything remains strictly on your device.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "If Android shows \"App was denied\" or \"Restricted setting\": tap Open App Info below → ⋮ (top right) → Allow restricted settings, then enable Usage Access.",
+                            "If Android shows \"App was denied\": tap Open App Info → ⋮ (top right) → Allow restricted settings, then enable Usage Access.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = {
-                                    context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                                },
-                                shape = RoundedCornerShape(12.dp)
+                                onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                                shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text("Usage Access")
                             }
@@ -203,7 +234,8 @@ fun DashboardScreen(
                                         )
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp)
+                                border = cardBorder,
+                                shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text("Open App Info")
                             }
@@ -215,17 +247,18 @@ fun DashboardScreen(
 
         if (hasPermission && !hasOverlay) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    shape = RoundedCornerShape(20.dp),
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, FocusAmber.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("One last step: Display over other apps", style = MaterialTheme.typography.titleMedium)
+                        Text("Display over other apps", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Enable this so FocusGuard can draw the block screen directly over YouTube and other blocked apps immediately.",
+                            "Required so FocusGuard can place the pause screen directly over YouTube and other blocked apps immediately.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(
                             onClick = {
@@ -236,7 +269,7 @@ fun DashboardScreen(
                                     )
                                 )
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("Enable Overlay")
                         }
@@ -245,39 +278,62 @@ fun DashboardScreen(
             }
         }
 
-        // Hero Screen Time Ring
+        // Precision Horological Daily Gauge Card
         item {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = cardBorder,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.padding(22.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.size(126.dp), contentAlignment = Alignment.Center) {
-                        val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    Box(modifier = Modifier.size(134.dp), contentAlignment = Alignment.Center) {
+                        val trackColor = MaterialTheme.colorScheme.outlineVariant
+                        val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val stroke = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round)
-                            val inset = stroke.width / 2f
-                            val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            val outerRadius = size.minDimension / 2f
+                            // Subtle watch-dial tick marks
+                            for (i in 0 until 24) {
+                                val angle = Math.toRadians((i * 15.0) - 90.0)
+                                val major = i % 6 == 0
+                                val innerR = outerRadius - if (major) 9.dp.toPx() else 5.dp.toPx()
+                                val start = Offset(
+                                    center.x + (outerRadius * cos(angle)).toFloat(),
+                                    center.y + (outerRadius * sin(angle)).toFloat()
+                                )
+                                val end = Offset(
+                                    center.x + (innerR * cos(angle)).toFloat(),
+                                    center.y + (innerR * sin(angle)).toFloat()
+                                )
+                                drawLine(
+                                    color = tickColor,
+                                    start = start,
+                                    end = end,
+                                    strokeWidth = if (major) 1.5.dp.toPx() else 1.dp.toPx()
+                                )
+                            }
+                            val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                            val ringInset = 17.dp.toPx()
+                            val arcSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
                             drawArc(
                                 color = trackColor,
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
-                                topLeft = Offset(inset, inset),
+                                topLeft = Offset(ringInset, ringInset),
                                 size = arcSize,
                                 style = stroke
                             )
                             drawArc(
-                                color = ringColor,
+                                color = gaugeColor,
                                 startAngle = -90f,
                                 sweepAngle = 360f * progress,
                                 useCenter = false,
-                                topLeft = Offset(inset, inset),
+                                topLeft = Offset(ringInset, ringInset),
                                 size = arcSize,
                                 style = stroke
                             )
@@ -286,125 +342,182 @@ fun DashboardScreen(
                             Text(
                                 text = BlockingRules.formatDuration(summary.totalMillis),
                                 style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "today",
+                                text = "OF ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes).uppercase()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(18.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                    Spacer(modifier = Modifier.width(20.dp))
+
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = if (summary.totalMillis <= goalMillis) "On track!" else "Over daily goal",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = ringColor
-                        )
-                        Text(
-                            text = "Daily goal: ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (summary.totalMillis <= goalMillis) "WITHIN BUDGET" else "OVER BUDGET",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = gaugeColor
                         )
                         val remaining = (goalMillis - summary.totalMillis).coerceAtLeast(0L)
                         Text(
-                            text = if (remaining > 0) "${BlockingRules.formatDuration(remaining)} remaining" else "Take a screen break!",
+                            text = if (remaining > 0) "${BlockingRules.formatDuration(remaining)} left today"
+                            else "Time to step away",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (activeSession != null) "Focus session in progress" else "Stay deliberate with your screen time.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Button(
                             onClick = onGoToFocus,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (activeSession != null) "Focus active" else "Start Focus")
+                            Text(
+                                if (activeSession != null) "View session" else "Start focus",
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Quick stats row
+        // Hairline 3-Column Ledger Stat Strip
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                MiniStatCard(
-                    icon = Icons.Outlined.Block,
-                    value = "$blockedToday",
-                    label = "Blocked",
-                    tint = FocusCoral,
-                    modifier = Modifier.weight(1f)
-                )
-                MiniStatCard(
-                    icon = Icons.Outlined.TouchApp,
-                    value = "${summary.totalLaunches}",
-                    label = "App opens",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                MiniStatCard(
-                    icon = Icons.Outlined.HourglassTop,
-                    value = "${limits.count { it.isEnabled }}",
-                    label = "Active limits",
-                    tint = FocusTeal,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LedgerStat(
+                        value = "$blockedToday",
+                        label = "BLOCKED",
+                        color = if (blockedToday > 0) FocusCoral else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight(0.75f)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                    )
+                    LedgerStat(
+                        value = "${summary.totalLaunches}",
+                        label = "OPENS",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight(0.75f)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                    )
+                    LedgerStat(
+                        value = "${limits.count { it.isEnabled }}",
+                        label = "LIMITS",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
-        // 7-day trend chart
+        // Editorial 7-Day Column Chart with Goal Reference Line
         if (trend.isNotEmpty()) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Last 7 days", style = MaterialTheme.typography.titleMedium)
-                        Spacer(modifier = Modifier.height(14.dp))
-                        val maxMs = trend.maxOf { it.totalMillis }.coerceAtLeast(goalMillis).coerceAtLeast(1L)
+                    Column(modifier = Modifier.padding(18.dp)) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("WEEKLY RECORD", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "Goal ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        val maxMs = trend.maxOf { it.totalMillis }.coerceAtLeast(goalMillis).coerceAtLeast(1L)
+                        val goalFraction = (goalMillis.toFloat() / maxMs).coerceIn(0.1f, 0.95f)
+                        val ruleColor = MaterialTheme.colorScheme.outlineVariant
+
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(110.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Bottom
+                                .height(100.dp)
                         ) {
-                            trend.forEach { point ->
-                                val isToday = point.date == LocalDate.now()
-                                val frac = (point.totalMillis.toFloat() / maxMs).coerceIn(0.04f, 1f)
-                                val barColor = when {
-                                    point.totalMillis > goalMillis -> FocusCoral
-                                    isToday -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Bottom,
-                                    modifier = Modifier.weight(1f)
-                                ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val y = size.height * (1f - goalFraction)
+                                drawLine(
+                                    color = ruleColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = 1.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                trend.forEach { point ->
+                                    val isToday = point.date == today
+                                    val frac = (point.totalMillis.toFloat() / maxMs).coerceIn(0.04f, 1f)
+                                    val barColor = when {
+                                        point.totalMillis > goalMillis -> FocusCoral
+                                        isToday -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+                                    }
                                     Box(
                                         modifier = Modifier
-                                            .width(22.dp)
-                                            .height((76 * frac).dp)
-                                            .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
+                                            .width(18.dp)
+                                            .fillMaxHeight(frac)
+                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                                             .background(barColor)
                                     )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = point.dayShortLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            trend.forEach { point ->
+                                val isToday = point.date == today
+                                Text(
+                                    text = point.dayShortLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium
+                                )
                             }
                         }
                     }
@@ -412,117 +525,119 @@ fun DashboardScreen(
             }
         }
 
-        // Top apps today
+        // Most Used Today Ledger
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Most used today", style = MaterialTheme.typography.titleMedium)
+                Text("MOST USED TODAY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    text = "Manage limits",
+                    text = "Manage limits →",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .clickable(onClick = onGoToLimits)
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
         }
 
-        if (summary.apps.isEmpty()) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (summary.apps.isEmpty()) {
                     Text(
-                        text = if (hasPermission) "No significant app usage recorded yet today." else "Grant Usage Access above to see your top apps.",
+                        text = if (hasPermission) "No significant app usage recorded yet today." else "Grant Usage Access above to inspect your daily usage.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(18.dp)
+                        modifier = Modifier.padding(20.dp)
                     )
-                }
-            }
-        } else {
-            val topMax = summary.apps.first().usageMillis.coerceAtLeast(1L)
-            items(summary.apps.take(8), key = { it.packageName }) { app ->
-                val limit = limitMap[app.packageName]
-                val effectiveLimitMs = limit?.takeIf { it.isEnabled }
-                    ?.let { BlockingRules.effectiveLimitMinutes(it, todayKey) * 60_000L }
-                val barFrac = if (effectiveLimitMs != null && effectiveLimitMs > 0) {
-                    (app.usageMillis.toFloat() / effectiveLimitMs).coerceIn(0f, 1f)
                 } else {
-                    (app.usageMillis.toFloat() / topMax).coerceIn(0f, 1f)
-                }
-                val barColor = when {
-                    effectiveLimitMs != null && app.usageMillis >= effectiveLimitMs -> FocusCoral
-                    effectiveLimitMs != null && barFrac >= 0.8f -> FocusAmber
-                    else -> MaterialTheme.colorScheme.primary
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            // Quick tap navigates to Limits tab
-                            onGoToLimits()
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppIconImage(app.packageName, usageTracker, size = 40.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(app.appLabel, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                Text(
-                                    text = BlockingRules.formatDuration(app.usageMillis),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = barColor
-                                )
+                    val topMax = summary.apps.first().usageMillis.coerceAtLeast(1L)
+                    val shown = summary.apps.take(8)
+                    Column {
+                        shown.forEachIndexed { idx, app ->
+                            val limit = limitMap[app.packageName]
+                            val effectiveLimitMs = limit?.takeIf { it.isEnabled }
+                                ?.let { BlockingRules.effectiveLimitMinutes(it, todayKey) * 60_000L }
+                            val barFrac = if (effectiveLimitMs != null && effectiveLimitMs > 0) {
+                                (app.usageMillis.toFloat() / effectiveLimitMs).coerceIn(0f, 1f)
+                            } else {
+                                (app.usageMillis.toFloat() / topMax).coerceIn(0f, 1f)
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            LinearProgressIndicator(
-                                progress = { barFrac },
-                                color = barColor,
-                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            val barColor = when {
+                                effectiveLimitMs != null && app.usageMillis >= effectiveLimitMs -> FocusCoral
+                                effectiveLimitMs != null && barFrac >= 0.8f -> FocusAmber
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .clickable(onClick = onGoToLimits)
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${app.launchCount} opens",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (effectiveLimitMs != null) {
-                                    Text(
-                                        text = if (effectiveLimitMs == 0L) "Blocked all day"
-                                        else "Limit: ${BlockingRules.formatDuration(effectiveLimitMs)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = barColor
+                                AppIconImage(app.packageName, usageTracker, size = 36.dp)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(app.appLabel, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                                        Text(
+                                            text = BlockingRules.formatDuration(app.usageMillis),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = barColor
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    LinearProgressIndicator(
+                                        progress = { barFrac },
+                                        color = barColor,
+                                        trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(3.dp)
+                                            .clip(RoundedCornerShape(2.dp))
                                     )
+                                    Spacer(modifier = Modifier.height(5.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            "${app.launchCount} opens",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (effectiveLimitMs != null) {
+                                            Text(
+                                                text = if (effectiveLimitMs == 0L) "Blocked" else "Limit ${BlockingRules.formatDuration(effectiveLimitMs)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = barColor
+                                            )
+                                        }
+                                    }
                                 }
+                            }
+                            if (idx < shown.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
                             }
                         }
                     }
@@ -533,31 +648,26 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun MiniStatCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun LedgerStat(
     value: String,
     label: String,
-    tint: Color,
+    color: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium,
+            color = color
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

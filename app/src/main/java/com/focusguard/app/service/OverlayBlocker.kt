@@ -18,9 +18,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Draws a real full-screen TYPE_APPLICATION_OVERLAY block view directly on top of
- * the blocked app. This avoids Android 10–16 Background Activity Launch (BAL) delays
- * and prevents the block screen from accidentally opening inside FocusGuard's own task.
+ * Draws a refined matte-obsidian, champagne-brass editorial full-screen overlay
+ * directly over blocked apps (TYPE_APPLICATION_OVERLAY).
  */
 class OverlayBlocker(private val context: Context) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -58,37 +57,48 @@ class OverlayBlocker(private val context: Context) {
             val root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#F50F131E"))
-                setPadding(dp(28), dp(48), dp(28), dp(48))
+                setBackgroundColor(Color.parseColor("#FA121311")) // Matte espresso obsidian
+                setPadding(dp(26), dp(48), dp(26), dp(48))
                 isClickable = true
                 isFocusable = true
             }
 
-            val badge = TextView(context).apply {
-                text = reasonTitle.uppercase()
-                setTextColor(Color.parseColor("#FFB4AB"))
-                textSize = 12f
+            val card = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(28), dp(36), dp(28), dp(32))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(Color.parseColor("#191B18"))
+                    setStroke(dp(1), Color.parseColor("#353932"))
+                }
+            }
+
+            val eyebrow = TextView(context).apply {
+                text = "FOCUSGUARD  ·  ${reasonTitle.uppercase()}"
+                setTextColor(Color.parseColor("#C9A96E")) // Champagne brass
+                textSize = 10.5f
+                letterSpacing = 0.14f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setPadding(dp(16), dp(7), dp(16), dp(7))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(50).toFloat()
-                    setColor(Color.parseColor("#4D93000A"))
-                }
+            }
+
+            val hairlineTop = View(context).apply {
+                setBackgroundColor(Color.parseColor("#2E322C"))
             }
 
             val title = TextView(context).apply {
                 text = "$appLabel is paused"
-                setTextColor(Color.WHITE)
-                textSize = 28f
-                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#ECE8DF")) // Warm bone white
+                textSize = 29f
+                typeface = Typeface.SERIF
                 gravity = Gravity.CENTER
             }
 
             val ruleText = TextView(context).apply {
                 text = ruleLabel
-                setTextColor(Color.parseColor("#8FA7FF"))
-                textSize = 16f
+                setTextColor(Color.parseColor("#79B7A2")) // Heritage sage
+                textSize = 14.5f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 visibility = if (ruleLabel.isNotBlank()) View.VISIBLE else View.GONE
@@ -96,27 +106,28 @@ class OverlayBlocker(private val context: Context) {
 
             val detailText = TextView(context).apply {
                 text = detail
-                setTextColor(Color.parseColor("#C7CEE0"))
-                textSize = 15f
+                setTextColor(Color.parseColor("#B5B1A7"))
+                textSize = 14.5f
                 gravity = Gravity.CENTER
             }
 
             val calmNote = TextView(context).apply {
-                text = "Take a breath. You set this boundary to protect your time."
-                setTextColor(Color.parseColor("#8991A6"))
-                textSize = 13.5f
+                text = "Take a quiet breath. You set this boundary to protect your attention."
+                setTextColor(Color.parseColor("#7D7B73"))
+                textSize = 12.5f
+                typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
                 gravity = Gravity.CENTER
             }
 
             val goHomeBtn = Button(context).apply {
-                text = "Go back home"
+                text = "Return home"
                 isAllCaps = false
-                setTextColor(Color.WHITE)
-                textSize = 16f
+                setTextColor(Color.parseColor("#1B160B"))
+                textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(16).toFloat()
-                    setColor(Color.parseColor("#3352CC"))
+                    cornerRadius = dp(10).toFloat()
+                    setColor(Color.parseColor("#ECE8DF")) // Crisp warm bone ivory
                 }
                 setPadding(dp(24), dp(14), dp(24), dp(14))
                 setOnClickListener {
@@ -129,46 +140,50 @@ class OverlayBlocker(private val context: Context) {
                 }
             }
 
-            root.addView(badge, LinearLayout.LayoutParams(
+            card.addView(eyebrow, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(20) })
+            ).apply { bottomMargin = dp(18) })
 
-            root.addView(title, LinearLayout.LayoutParams(
+            card.addView(hairlineTop, LinearLayout.LayoutParams(dp(48), dp(1)).apply {
+                bottomMargin = dp(22)
+            })
+
+            card.addView(title, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) })
+            ).apply { bottomMargin = dp(10) })
 
-            root.addView(ruleText, LinearLayout.LayoutParams(
+            card.addView(ruleText, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(6) })
 
-            root.addView(detailText, LinearLayout.LayoutParams(
+            card.addView(detailText, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(24) })
+            ).apply { bottomMargin = dp(22) })
 
-            root.addView(calmNote, LinearLayout.LayoutParams(
+            card.addView(calmNote, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(38) })
+            ).apply { bottomMargin = dp(30) })
 
-            root.addView(goHomeBtn, LinearLayout.LayoutParams(
+            card.addView(goHomeBtn, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(14) })
+            ).apply { bottomMargin = dp(12) })
 
             if (canSnooze) {
                 val snoozeBtn = Button(context).apply {
-                    text = "Need 5 more minutes?"
+                    text = "Request 5 more minutes"
                     isAllCaps = false
-                    setTextColor(Color.parseColor("#9FB1FF"))
-                    textSize = 14f
+                    setTextColor(Color.parseColor("#C9A96E"))
+                    textSize = 13.5f
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(14).toFloat()
+                        cornerRadius = dp(10).toFloat()
                         setColor(Color.TRANSPARENT)
-                        setStroke(dp(1), Color.parseColor("#4D8FA7FF"))
+                        setStroke(dp(1), Color.parseColor("#4DC9A96E"))
                     }
                     setPadding(dp(20), dp(12), dp(20), dp(12))
                 }
@@ -200,19 +215,25 @@ class OverlayBlocker(private val context: Context) {
                         mainHandler.post(tick)
                     }
                 }
-                root.addView(snoozeBtn, LinearLayout.LayoutParams(
+                card.addView(snoozeBtn, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ))
             } else if (strictMode) {
                 val strictNote = TextView(context).apply {
-                    text = "Strict Mode is active — no early unlock."
-                    setTextColor(Color.parseColor("#8991A6"))
-                    textSize = 12.5f
+                    text = "STRICT MODE · NO EARLY UNLOCK"
+                    setTextColor(Color.parseColor("#8D8A81"))
+                    textSize = 10.5f
+                    letterSpacing = 0.1f
                     gravity = Gravity.CENTER
                 }
-                root.addView(strictNote)
+                card.addView(strictNote)
             }
+
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
 
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,

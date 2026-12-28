@@ -3,19 +3,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Shield -->
+    <!-- Champagne brass outer watch ring -->
     <path
-        android:fillColor="#F8FAFF"
-        android:pathData="M54,23 L78,32 L78,52 C78,67 67.5,79 54,84 C40.5,79 30,67 30,52 L30,32 Z" />
-    <!-- Inner subtle ring -->
+        android:fillColor="#C9A96E"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
     <path
-        android:fillColor="#20C997"
-        android:pathData="M54,37 A15,15 0 1,1 53.99,37 Z" />
+        android:fillColor="#1F4B3F"
+        android:pathData="M54,27 A27,27 0 1,0 54.01,27 Z" />
+    <!-- Classic warm ivory shield -->
     <path
-        android:fillColor="#F8FAFF"
-        android:pathData="M54,42 A10,10 0 1,0 54.01,42 Z" />
-    <!-- Clock hands -->
+        android:fillColor="#F5F2EA"
+        android:pathData="M54,33 L70,39 L70,52 C70,62 63,70.5 54,74 C45,70.5 38,62 38,52 L38,39 Z" />
+    <!-- Minimalist forest-pine watch hands -->
     <path
-        android:fillColor="#273C8F"
-        android:pathData="M52.5,45.5 h3 v7.5 h5 v3 h-8 z" />
+        android:fillColor="#1F4B3F"
+        android:pathData="M52.8,44 h2.4 v9.5 h6 v2.4 h-8.4 z" />
+    <!-- Brass center pin -->
+    <path
+        android:fillColor="#C9A96E"
+        android:pathData="M54,52.2 m-2.2,0 a2.2,2.2 0 1,1 4.4,0 a2.2,2.2 0 1,1 -4.4,0" />
 </vector>

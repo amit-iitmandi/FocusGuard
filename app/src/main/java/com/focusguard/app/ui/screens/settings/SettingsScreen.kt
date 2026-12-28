@@ -85,6 +85,7 @@ import com.focusguard.app.service.MonitoringService
 import com.focusguard.app.ui.components.VerifyPinDialog
 import com.focusguard.app.ui.theme.FocusAmber
 import com.focusguard.app.ui.theme.FocusTeal
+import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.launch
 
@@ -297,7 +298,7 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text("Settings", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -456,8 +457,9 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun CardGroup(content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = classicCardBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) { content() }

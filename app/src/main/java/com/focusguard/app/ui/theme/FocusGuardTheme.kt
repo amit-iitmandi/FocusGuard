@@ -1,6 +1,7 @@
 package com.focusguard.app.ui.theme
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -9,128 +10,174 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.data.prefs.ThemeMode
 
-val FocusTeal = Color(0xFF12B886)
-val FocusAmber = Color(0xFFF08C00)
-val FocusCoral = Color(0xFFE03131)
+// Classic editorial accent colors (refined for both Light parchment & Dark obsidian)
+val FocusSageLight = Color(0xFF1F5B4A)
+val FocusSageDark = Color(0xFF79B7A2)
+val FocusBrassLight = Color(0xFFA67422)
+val FocusBrassDark = Color(0xFFD1B06F)
+val FocusOxbloodLight = Color(0xFFA43B2E)
+val FocusOxbloodDark = Color(0xFFE07A6B)
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF3352CC),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDCE2FF),
-    onPrimaryContainer = Color(0xFF0A1B66),
-    secondary = Color(0xFF0E8F69),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFC5F4E2),
-    onSecondaryContainer = Color(0xFF002116),
-    tertiary = Color(0xFFD96B27),
-    onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFF4F6FB),
-    onBackground = Color(0xFF151926),
-    surface = Color(0xFFF4F6FB),
-    onSurface = Color(0xFF151926),
-    surfaceVariant = Color(0xFFE3E7F2),
-    onSurfaceVariant = Color(0xFF474E61),
+// Backward-compatible semantic aliases
+val FocusTeal: Color
+    @Composable get() = if (LocalIsDarkTheme.current) FocusSageDark else FocusSageLight
+val FocusAmber: Color
+    @Composable get() = if (LocalIsDarkTheme.current) FocusBrassDark else FocusBrassLight
+val FocusCoral: Color
+    @Composable get() = if (LocalIsDarkTheme.current) FocusOxbloodDark else FocusOxbloodLight
+
+val ClassicHairline: Color
+    @Composable get() = MaterialTheme.colorScheme.outlineVariant
+
+@Composable
+fun classicCardBorder(): BorderStroke = BorderStroke(1.dp, ClassicHairline)
+
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+private val ClassicLightColors = lightColorScheme(
+    primary = Color(0xFF1F4B3F),           // Deep British racing / forest pine
+    onPrimary = Color(0xFFFCFBF7),
+    primaryContainer = Color(0xFFE1ECE7),
+    onPrimaryContainer = Color(0xFF102A22),
+    secondary = Color(0xFF8C6629),         // Burnished antique brass
+    onSecondary = Color(0xFFFCFBF7),
+    secondaryContainer = Color(0xFFF3E9D6),
+    onSecondaryContainer = Color(0xFF2E2009),
+    tertiary = Color(0xFFA43B2E),          // Classic oxblood / terracotta
+    onTertiary = Color(0xFFFCFBF7),
+    background = Color(0xFFF5F2EA),        // Warm archival parchment
+    onBackground = Color(0xFF1B1D1B),      // Deep obsidian ink
+    surface = Color(0xFFF5F2EA),
+    onSurface = Color(0xFF1B1D1B),
+    surfaceVariant = Color(0xFFEAE5D9),
+    onSurfaceVariant = Color(0xFF5C5D56),  // Warm pewter slate
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFCFDFF),
-    surfaceContainer = Color(0xFFEDF0F7),
-    surfaceContainerHigh = Color(0xFFE6EAF3),
-    surfaceContainerHighest = Color(0xFFDFE4EF),
-    outline = Color(0xFF72798C),
-    outlineVariant = Color(0xFFCBD1E0),
-    error = Color(0xFFCC2B2B)
+    surfaceContainerLow = Color(0xFFFCFBF7), // Crisp warm ivory cards
+    surfaceContainer = Color(0xFFEEEAE0),
+    surfaceContainerHigh = Color(0xFFE6E1D5),
+    surfaceContainerHighest = Color(0xFFDCD6C8),
+    outline = Color(0xFF8A877D),
+    outlineVariant = Color(0xFFE0DBD0),    // Delicate hairline border
+    error = Color(0xFFA43B2E),
+    errorContainer = Color(0xFFF7E4E1),
+    onErrorContainer = Color(0xFF4F1610)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8FA7FF),
-    onPrimary = Color(0xFF0C2377),
-    primaryContainer = Color(0xFF1F3899),
-    onPrimaryContainer = Color(0xFFDCE2FF),
-    secondary = Color(0xFF53E0B2),
-    onSecondary = Color(0xFF003827),
-    secondaryContainer = Color(0xFF00523A),
-    onSecondaryContainer = Color(0xFFC5F4E2),
-    tertiary = Color(0xFFFFB68B),
-    onTertiary = Color(0xFF522300),
-    background = Color(0xFF0F131E),
-    onBackground = Color(0xFFE2E6F2),
-    surface = Color(0xFF0F131E),
-    onSurface = Color(0xFFE2E6F2),
-    surfaceVariant = Color(0xFF262D40),
-    onSurfaceVariant = Color(0xFFBFC6D9),
-    surfaceContainerLowest = Color(0xFF0A0D16),
-    surfaceContainerLow = Color(0xFF161B2A),
-    surfaceContainer = Color(0xFF1C2234),
-    surfaceContainerHigh = Color(0xFF232B40),
-    surfaceContainerHighest = Color(0xFF2C344D),
-    outline = Color(0xFF8991A6),
-    outlineVariant = Color(0xFF394158),
-    error = Color(0xFFFFB4AB)
+private val ClassicDarkColors = darkColorScheme(
+    primary = Color(0xFFC9A96E),           // Champagne brass gold
+    onPrimary = Color(0xFF1B160B),
+    primaryContainer = Color(0xFF312A1C),
+    onPrimaryContainer = Color(0xFFF1E2C4),
+    secondary = Color(0xFF79B7A2),         // Muted heritage sage
+    onSecondary = Color(0xFF0A241C),
+    secondaryContainer = Color(0xFF1E332C),
+    onSecondaryContainer = Color(0xFFCBEADF),
+    tertiary = Color(0xFFE07A6B),          // Soft terracotta
+    onTertiary = Color(0xFF3A120C),
+    background = Color(0xFF121311),        // Matte espresso obsidian
+    onBackground = Color(0xFFECE8DF),      // Warm bone white
+    surface = Color(0xFF121311),
+    onSurface = Color(0xFFECE8DF),
+    surfaceVariant = Color(0xFF232622),
+    onSurfaceVariant = Color(0xFFA19E95),  // Muted warm stone
+    surfaceContainerLowest = Color(0xFF0D0E0C),
+    surfaceContainerLow = Color(0xFF191B18), // Smoked slate cards
+    surfaceContainer = Color(0xFF1F221E),
+    surfaceContainerHigh = Color(0xFF262A25),
+    surfaceContainerHighest = Color(0xFF2F332E),
+    outline = Color(0xFF78766E),
+    outlineVariant = Color(0xFF2E322C),    // Subtle dark hairline
+    error = Color(0xFFE07A6B),
+    errorContainer = Color(0xFF3B1B17),
+    onErrorContainer = Color(0xFFF8D6D1)
 )
 
-private val FocusTypography = Typography(
+private val ClassicTypography = Typography(
     displaySmall = TextStyle(
+        fontFamily = FontFamily.Serif,
         fontSize = 36.sp,
         lineHeight = 42.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-1).sp
+        fontWeight = FontWeight.Normal,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.5).sp
+        fontFamily = FontFamily.Serif,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.25).sp
+        fontFamily = FontFamily.Serif,
+        fontSize = 23.sp,
+        lineHeight = 29.sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.SemiBold
+        fontFamily = FontFamily.Serif,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
-        fontSize = 15.5.sp,
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 15.sp,
         lineHeight = 21.sp,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.1.sp
     ),
     bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontSize = 15.sp,
-        lineHeight = 22.sp
+        lineHeight = 22.sp,
+        fontFeatureSettings = "tnum"
     ),
     bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontSize = 13.5.sp,
-        lineHeight = 19.sp
+        lineHeight = 19.sp,
+        fontFeatureSettings = "tnum"
     ),
     bodySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 17.sp,
+        fontFeatureSettings = "tnum"
     ),
     labelMedium = TextStyle(
-        fontSize = 12.sp,
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 11.5.sp,
         lineHeight = 16.sp,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.6.sp
     ),
     labelSmall = TextStyle(
-        fontSize = 11.sp,
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 10.5.sp,
         lineHeight = 14.sp,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.1.sp
     )
 )
 
 @Composable
 fun FocusGuardTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -144,13 +191,15 @@ fun FocusGuardTheme(
             val ctx = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
+        darkTheme -> ClassicDarkColors
+        else -> ClassicLightColors
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = FocusTypography,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = ClassicTypography,
+            content = content
+        )
+    }
 }

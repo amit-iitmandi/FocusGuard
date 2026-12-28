@@ -57,6 +57,7 @@ import com.focusguard.app.ui.components.VerifyPinDialog
 import com.focusguard.app.ui.theme.FocusAmber
 import com.focusguard.app.ui.theme.FocusCoral
 import com.focusguard.app.ui.theme.FocusTeal
+import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.InstalledAppInfo
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.Dispatchers
@@ -129,20 +130,27 @@ fun LimitsScreen(
     }
 
     val todayKey = remember { LocalDate.now().toString() }
+    val cardBorder = classicCardBorder()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Text(
+                "ALLOWANCES",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(2.dp))
             Text("App Limits", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Tap any app to set a daily maximum or block it all day",
+                "Set daily maximums or pause an app entirely.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -154,19 +162,19 @@ fun LimitsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, label = { Text("All") })
-                FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, label = { Text("Limited (${limits.size})") })
-                FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, label = { Text("Used today") })
+                FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, shape = RoundedCornerShape(10.dp), label = { Text("All") })
+                FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, shape = RoundedCornerShape(10.dp), label = { Text("Limited (${limits.size})") })
+                FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, shape = RoundedCornerShape(10.dp), label = { Text("Used today") })
             }
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(filtered, key = { it.packageName }) { app ->
@@ -182,8 +190,9 @@ fun LimitsScreen(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = cardBorder,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { selectedApp = app }

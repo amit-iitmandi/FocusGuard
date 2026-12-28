@@ -61,6 +61,7 @@ import com.focusguard.app.domain.BlockingRules
 import com.focusguard.app.ui.components.MultiAppPickerDialog
 import com.focusguard.app.ui.components.VerifyPinDialog
 import com.focusguard.app.ui.theme.FocusTeal
+import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.InstalledAppInfo
 import com.focusguard.app.usage.UsageTracker
 import kotlinx.coroutines.Dispatchers
@@ -115,23 +116,33 @@ fun SchedulesScreen(
                         isEnabled = true
                     )
                 },
+                shape = RoundedCornerShape(12.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Rounded.Add, null) },
                 text = { Text("New schedule") }
             )
         }
     ) { innerPadding ->
         val now = remember { LocalDateTime.now() }
+        val cardBorder = classicCardBorder()
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             item {
+                Text(
+                    "TIMETABLE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text("Schedules", style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    "Block distracting apps automatically by time of day & weekdays (supports overnight ranges)",
+                    "Quiet hours and weekday rules (overnight ranges supported).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -141,8 +152,9 @@ fun SchedulesScreen(
             items(schedules, key = { it.id }) { schedule ->
                 val isNowActive = BlockingRules.isScheduleActiveAt(schedule, now) && schedule.packages.isNotEmpty()
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = cardBorder,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { editingSchedule = schedule }
