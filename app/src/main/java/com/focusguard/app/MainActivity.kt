@@ -138,7 +138,8 @@ class MainActivity : ComponentActivity() {
                         composable("focus") {
                             FocusScreen(
                                 repository = container.repository,
-                                usageTracker = container.usageTracker
+                                usageTracker = container.usageTracker,
+                                preferences = container.preferences
                             )
                         }
                         composable("settings") {

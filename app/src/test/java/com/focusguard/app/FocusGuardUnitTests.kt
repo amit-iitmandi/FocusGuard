@@ -5,11 +5,14 @@ import com.focusguard.app.data.local.FocusSessionEntity
 import com.focusguard.app.data.local.ScheduleEntity
 import com.focusguard.app.domain.BlockReason
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.domain.ForegroundResolver
 import com.focusguard.app.domain.NudgeMessages
 import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.domain.SimpleEventType
 import com.focusguard.app.domain.SimpleUsageEvent
+import com.focusguard.app.domain.UnlockChallenge
+import com.focusguard.app.domain.UnlockChallenges
 import com.focusguard.app.security.PinHasher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -213,5 +216,27 @@ class FocusGuardUnitTests {
             appLabel = "YouTube"
         )
         assertEquals("Finish your chapter before YouTube", quote)
+    }
+
+    @Test
+    fun unlockChallenges_generateAndVerifyAllTypes() {
+        val math = UnlockChallenges.generate(ChallengeType.MATH, seed = 42) as UnlockChallenge.MathChallenge
+        assertTrue(UnlockChallenges.verifyMath(math, math.answer.toString()))
+        assertTrue(UnlockChallenges.verifyMath(math, "  ${math.answer}  "))
+        assertFalse(UnlockChallenges.verifyMath(math, "${math.answer + 1}"))
+
+        val seq = UnlockChallenges.generate(ChallengeType.SEQUENCE, seed = 7) as UnlockChallenge.SequenceChallenge
+        assertEquals(6, seq.numbers.size)
+        assertEquals(6, seq.numbers.toSet().size)
+        assertTrue(UnlockChallenges.isSequenceTapCorrect(seq, 0, seq.sorted[0]))
+        assertFalse(UnlockChallenges.isSequenceTapCorrect(seq, 0, seq.sorted[1]))
+
+        val typing = UnlockChallenges.generate(ChallengeType.TYPING, seed = 3) as UnlockChallenge.TypingChallenge
+        assertTrue(UnlockChallenges.verifyTyping(typing, "  ${typing.phrase.uppercase()}  "))
+        assertFalse(UnlockChallenges.verifyTyping(typing, "wrong phrase"))
+
+        // Mixed rotates across distinct types
+        val mixedTypes = (0..2).map { UnlockChallenges.generate(ChallengeType.MIXED, it)::class }.toSet()
+        assertEquals(3, mixedTypes.size)
     }
 }

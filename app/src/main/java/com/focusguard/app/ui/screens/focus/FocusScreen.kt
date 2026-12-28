@@ -49,9 +49,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.focusguard.app.data.prefs.FocusPreferences
+import com.focusguard.app.data.prefs.PreferencesManager
 import com.focusguard.app.data.repository.FocusRepository
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.ui.components.MultiAppPickerDialog
+import com.focusguard.app.ui.components.UnlockChallengeDialog
 import com.focusguard.app.ui.theme.FocusTeal
 import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.InstalledAppInfo
@@ -67,9 +71,11 @@ import kotlin.math.sin
 @Composable
 fun FocusScreen(
     repository: FocusRepository,
-    usageTracker: UsageTracker
+    usageTracker: UsageTracker,
+    preferences: PreferencesManager
 ) {
     val scope = rememberCoroutineScope()
+    val prefs by preferences.preferencesFlow.collectAsState(initial = FocusPreferences())
     val activeSession by repository.observeActiveSession().collectAsState(initial = null)
     val recentSessions by repository.observeRecentSessions().collectAsState(initial = emptyList())
     val limits by repository.observeLimits().collectAsState(initial = emptyList())
@@ -79,6 +85,7 @@ fun FocusScreen(
     var label by remember { mutableStateOf("Deep Work") }
     var selectedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showAppPicker by remember { mutableStateOf(false) }
+    var showEndPuzzle by remember { mutableStateOf(false) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
@@ -96,6 +103,18 @@ fun FocusScreen(
             nowMillis = System.currentTimeMillis()
             delay(1000L)
         }
+    }
+
+    if (showEndPuzzle) {
+        UnlockChallengeDialog(
+            challengeType = prefs.challengeType,
+            actionLabel = "End session",
+            onSolved = {
+                showEndPuzzle = false
+                scope.launch { repository.stopAllSessions() }
+            },
+            onDismiss = { showEndPuzzle = false }
+        )
     }
 
     if (showAppPicker) {
@@ -210,13 +229,22 @@ fun FocusScreen(
                         }
                         Spacer(modifier = Modifier.height(24.dp))
                         OutlinedButton(
-                            onClick = { scope.launch { repository.stopAllSessions() } },
+                            onClick = {
+                                if (prefs.challengeType == ChallengeType.NONE) {
+                                    scope.launch { repository.stopAllSessions() }
+                                } else {
+                                    showEndPuzzle = true
+                                }
+                            },
                             border = cardBorder,
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Outlined.Stop, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("End session", color = MaterialTheme.colorScheme.error)
+                            Text(
+                                if (prefs.challengeType == ChallengeType.NONE) "End session" else "Solve puzzle to end",
+                                color = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 } else {

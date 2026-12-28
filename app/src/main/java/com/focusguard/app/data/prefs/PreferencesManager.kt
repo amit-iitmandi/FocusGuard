@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.security.PinHasher
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ data class FocusPreferences(
     val longUseIntervalMinutes: Int = 20,
     val nudgeTone: NudgeTone = NudgeTone.WITTY,
     val customNudgeMessage: String = "",
+    val challengeType: ChallengeType = ChallengeType.MIXED,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useDynamicColor: Boolean = false,
     val pinLockEnabled: Boolean = false,
@@ -49,6 +51,7 @@ class PreferencesManager(private val context: Context) {
         val LONG_USE_INTERVAL = intPreferencesKey("long_use_interval_minutes")
         val NUDGE_TONE = stringPreferencesKey("nudge_tone")
         val CUSTOM_NUDGE_MESSAGE = stringPreferencesKey("custom_nudge_message")
+        val CHALLENGE_TYPE = stringPreferencesKey("challenge_type")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val PIN_ENABLED = booleanPreferencesKey("pin_enabled")
@@ -67,6 +70,7 @@ class PreferencesManager(private val context: Context) {
             longUseIntervalMinutes = p[Keys.LONG_USE_INTERVAL] ?: 20,
             nudgeTone = NudgeTone.fromKey(p[Keys.NUDGE_TONE]),
             customNudgeMessage = p[Keys.CUSTOM_NUDGE_MESSAGE].orEmpty(),
+            challengeType = ChallengeType.fromKey(p[Keys.CHALLENGE_TYPE]),
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
             useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
             pinLockEnabled = (p[Keys.PIN_ENABLED] ?: false) && !p[Keys.PIN_HASH].isNullOrBlank(),
@@ -106,6 +110,10 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setCustomNudgeMessage(message: String) {
         context.dataStore.edit { it[Keys.CUSTOM_NUDGE_MESSAGE] = message.take(220) }
+    }
+
+    suspend fun setChallengeType(type: ChallengeType) {
+        context.dataStore.edit { it[Keys.CHALLENGE_TYPE] = type.key }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

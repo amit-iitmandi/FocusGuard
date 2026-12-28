@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.data.prefs.FocusPreferences
 import com.focusguard.app.domain.BlockReason
+import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.ui.components.AppIconImage
+import com.focusguard.app.ui.components.UnlockChallengeDialog
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,6 +89,7 @@ class BlockOverlayActivity : ComponentActivity() {
                     canSnooze = reasonKey == BlockReason.DAILY_LIMIT.key && !strictMode,
                     strictMode = strictMode,
                     cooldownSeconds = cooldown,
+                    challengeType = prefs.challengeType,
                     usageTracker = container.usageTracker,
                     onGoHome = ::goHome,
                     onGrantFiveMinutes = {
@@ -131,12 +134,14 @@ private fun BlockScreen(
     canSnooze: Boolean,
     strictMode: Boolean,
     cooldownSeconds: Int,
+    challengeType: ChallengeType,
     usageTracker: com.focusguard.app.usage.UsageTracker,
     onGoHome: () -> Unit,
     onGrantFiveMinutes: () -> Unit
 ) {
     var countdownRunning by remember { mutableStateOf(false) }
     var secondsLeft by remember { mutableIntStateOf(cooldownSeconds) }
+    var showPuzzle by remember { mutableStateOf(false) }
 
     LaunchedEffect(countdownRunning) {
         if (countdownRunning) {
@@ -145,6 +150,18 @@ private fun BlockScreen(
                 secondsLeft--
             }
         }
+    }
+
+    if (showPuzzle) {
+        UnlockChallengeDialog(
+            challengeType = challengeType,
+            actionLabel = "Unlock +5 min",
+            onSolved = {
+                showPuzzle = false
+                onGrantFiveMinutes()
+            },
+            onDismiss = { showPuzzle = false }
+        )
     }
 
     Surface(
@@ -239,7 +256,15 @@ private fun BlockScreen(
                 }
 
                 if (canSnooze) {
-                    if (!countdownRunning) {
+                    if (challengeType != ChallengeType.NONE) {
+                        OutlinedButton(
+                            onClick = { showPuzzle = true },
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Solve puzzle for +5 minutes")
+                        }
+                    } else if (!countdownRunning) {
                         TextButton(onClick = {
                             if (cooldownSeconds <= 0) onGrantFiveMinutes()
                             else countdownRunning = true

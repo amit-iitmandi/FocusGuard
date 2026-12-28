@@ -225,6 +225,8 @@ class MonitoringService : Service() {
                             strictMode = decision.strictMode,
                             cooldownSeconds = prefs.strictCooldownSeconds,
                             quoteMessage = quote,
+                            challengeType = prefs.challengeType,
+                            challengeSeed = (nudgeSeed++ + (now / 1000L).toInt()),
                             onGrantFiveMinutes = { pkg ->
                                 scope.launch {
                                     repo.grantBonusMinutes(pkg, 5)

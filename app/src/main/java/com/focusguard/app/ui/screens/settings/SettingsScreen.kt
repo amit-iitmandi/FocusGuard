@@ -77,9 +77,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Extension
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.BuildConfig
@@ -89,6 +90,7 @@ import com.focusguard.app.data.prefs.FocusPreferences
 import com.focusguard.app.data.prefs.PreferencesManager
 import com.focusguard.app.data.prefs.ThemeMode
 import com.focusguard.app.domain.BlockingRules
+import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.domain.NudgeMessages
 import com.focusguard.app.domain.NudgeTone
 import com.focusguard.app.security.PinHasher
@@ -120,6 +122,7 @@ fun SettingsScreen(
     var showNudgeIntervalDialog by remember { mutableStateOf(false) }
     var showNudgeToneDialog by remember { mutableStateOf(false) }
     var showCustomNudgeDialog by remember { mutableStateOf(false) }
+    var showPuzzleTypeDialog by remember { mutableStateOf(false) }
     var pendingPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -448,6 +451,41 @@ fun SettingsScreen(
         )
     }
 
+    if (showPuzzleTypeDialog) {
+        AlertDialog(
+            onDismissRequest = { showPuzzleTypeDialog = false },
+            title = { Text("Friction puzzle", style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ChallengeType.entries.forEach { type ->
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch { preferences.setChallengeType(type) }
+                                    showPuzzleTypeDialog = false
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            RadioButton(selected = prefs.challengeType == type, onClick = null)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(type.label, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    type.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPuzzleTypeDialog = false }) { Text("Close") } }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -506,9 +544,15 @@ fun SettingsScreen(
                     onCheckedChange = { scope.launch { preferences.setWarningEnabled(it) } }
                 )
                 ActionRow(
+                    icon = Icons.Outlined.Extension,
+                    title = "Friction puzzle",
+                    subtitle = prefs.challengeType.label,
+                    onClick = { guard { showPuzzleTypeDialog = true } }
+                )
+                ActionRow(
                     icon = Icons.Outlined.Timer,
                     title = "Unlock breathing pause",
-                    subtitle = if (prefs.strictCooldownSeconds == 0) "No delay" else "${prefs.strictCooldownSeconds}s pause before +5m snooze",
+                    subtitle = if (prefs.strictCooldownSeconds == 0) "No delay" else "${prefs.strictCooldownSeconds}s pause (when puzzle is off)",
                     onClick = { guard { showCooldownDialog = true } }
                 )
                 SwitchRow(
@@ -555,7 +599,7 @@ fun SettingsScreen(
                     onClick = { showCustomNudgeDialog = true }
                 )
                 ActionRow(
-                    icon = Icons.Outlined.Send,
+                    icon = Icons.AutoMirrored.Outlined.Send,
                     title = "Send test nudge",
                     subtitle = "Preview your notification right now",
                     onClick = {
