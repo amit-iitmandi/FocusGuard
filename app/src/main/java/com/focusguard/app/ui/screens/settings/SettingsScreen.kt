@@ -79,16 +79,22 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Upload
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.BuildConfig
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.R
+import com.focusguard.app.data.backup.FocusBackup
+import com.focusguard.app.data.backup.FocusBackupManager
 import com.focusguard.app.data.prefs.FocusPreferences
 import com.focusguard.app.data.prefs.PreferencesManager
 import com.focusguard.app.data.prefs.ThemeMode
+import com.focusguard.app.data.repository.FocusRepository
 import com.focusguard.app.domain.BlockingRules
 import com.focusguard.app.domain.ChallengeType
 import com.focusguard.app.domain.NudgeMessages
@@ -100,11 +106,15 @@ import com.focusguard.app.ui.theme.FocusAmber
 import com.focusguard.app.ui.theme.FocusTeal
 import com.focusguard.app.ui.theme.classicCardBorder
 import com.focusguard.app.usage.UsageTracker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
+    repository: FocusRepository,
     preferences: PreferencesManager,
     usageTracker: UsageTracker,
     onNavigateBack: () -> Unit
@@ -113,6 +123,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val prefs by preferences.preferencesFlow.collectAsState(initial = FocusPreferences())
+    val todayKey = remember { LocalDate.now().toString() }
+    val todayPuzzleLevel = preferences.unlockDifficultyFor(prefs, todayKey)
 
     var showThemeDialog by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
@@ -123,11 +135,54 @@ fun SettingsScreen(
     var showNudgeToneDialog by remember { mutableStateOf(false) }
     var showCustomNudgeDialog by remember { mutableStateOf(false) }
     var showPuzzleTypeDialog by remember { mutableStateOf(false) }
+    var pendingRestoreBackup by remember { mutableStateOf<FocusBackup?>(null) }
     var pendingPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = runCatching {
+                    val json = withContext(Dispatchers.IO) { repository.exportBackupJson(prefs) }
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(json.toByteArray(Charsets.UTF_8))
+                        } ?: error("Could not open file for writing")
+                    }
+                }
+                snackbar.showSnackbar(
+                    if (result.isSuccess) "Backup exported successfully"
+                    else "Export failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+                )
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val parsed = runCatching {
+                    val raw = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            input.readBytes().toString(Charsets.UTF_8)
+                        } ?: error("Could not read file")
+                    }
+                    FocusBackupManager.parseBackup(raw)
+                }
+                parsed.onSuccess { pendingRestoreBackup = it }
+                    .onFailure {
+                        snackbar.showSnackbar("Invalid backup file: ${it.message ?: "parse error"}")
+                    }
+            }
+        }
+    }
 
     var resumeTick by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -159,6 +214,69 @@ fun SettingsScreen(
                 action()
             },
             onDismiss = { pendingPinAction = null }
+        )
+    }
+
+    pendingRestoreBackup?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreBackup = null },
+            title = { Text("Restore Backup", style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Found ${backup.limits.size} app limits, ${backup.groups.size} groups, and ${backup.schedules.size} schedules.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "Choose Merge to keep existing rules or Replace to overwrite them.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val toRestore = backup
+                    pendingRestoreBackup = null
+                    scope.launch {
+                        val s = withContext(Dispatchers.IO) { repository.restoreBackup(toRestore, replaceExisting = false) }
+                        preferences.setDailyGoalMinutes(toRestore.settings.dailyGoalMinutes)
+                        preferences.setWarningEnabled(toRestore.settings.warningEnabled)
+                        preferences.setStrictCooldownSeconds(toRestore.settings.strictCooldownSeconds)
+                        preferences.setLongUseNudgeEnabled(toRestore.settings.longUseNudgeEnabled)
+                        preferences.setLongUseIntervalMinutes(toRestore.settings.longUseIntervalMinutes)
+                        preferences.setNudgeTone(NudgeTone.fromKey(toRestore.settings.nudgeTone))
+                        preferences.setCustomNudgeMessage(toRestore.settings.customNudgeMessage)
+                        preferences.setChallengeType(ChallengeType.fromKey(toRestore.settings.challengeType))
+                        preferences.setFocusRewardEnabled(toRestore.settings.focusRewardEnabled)
+                        snackbar.showSnackbar("Merged ${s.limitsRestored} limits, ${s.groupsRestored} groups, ${s.schedulesRestored} schedules")
+                    }
+                }) { Text("Merge") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { pendingRestoreBackup = null }) { Text("Cancel") }
+                    TextButton(onClick = {
+                        val toRestore = backup
+                        pendingRestoreBackup = null
+                        guard {
+                            scope.launch {
+                                val s = withContext(Dispatchers.IO) { repository.restoreBackup(toRestore, replaceExisting = true) }
+                                preferences.setDailyGoalMinutes(toRestore.settings.dailyGoalMinutes)
+                                preferences.setWarningEnabled(toRestore.settings.warningEnabled)
+                                preferences.setStrictCooldownSeconds(toRestore.settings.strictCooldownSeconds)
+                                preferences.setLongUseNudgeEnabled(toRestore.settings.longUseNudgeEnabled)
+                                preferences.setLongUseIntervalMinutes(toRestore.settings.longUseIntervalMinutes)
+                                preferences.setNudgeTone(NudgeTone.fromKey(toRestore.settings.nudgeTone))
+                                preferences.setCustomNudgeMessage(toRestore.settings.customNudgeMessage)
+                                preferences.setChallengeType(ChallengeType.fromKey(toRestore.settings.challengeType))
+                                preferences.setFocusRewardEnabled(toRestore.settings.focusRewardEnabled)
+                                snackbar.showSnackbar("Replaced with ${s.limitsRestored} limits, ${s.groupsRestored} groups, ${s.schedulesRestored} schedules")
+                            }
+                        }
+                    }) { Text("Replace", color = MaterialTheme.colorScheme.error) }
+                }
+            }
         )
     }
 
@@ -546,8 +664,15 @@ fun SettingsScreen(
                 ActionRow(
                     icon = Icons.Outlined.Extension,
                     title = "Friction puzzle",
-                    subtitle = prefs.challengeType.label,
+                    subtitle = "${prefs.challengeType.label} · Next unlock: Level $todayPuzzleLevel",
                     onClick = { guard { showPuzzleTypeDialog = true } }
+                )
+                SwitchRow(
+                    icon = Icons.Outlined.Savings,
+                    title = "Earned time rewards",
+                    subtitle = "Focus sessions bank minutes (${prefs.earnedMinutesBalance}m available)",
+                    checked = prefs.focusRewardEnabled,
+                    onCheckedChange = { scope.launch { preferences.setFocusRewardEnabled(it) } }
                 )
                 ActionRow(
                     icon = Icons.Outlined.Timer,
@@ -673,6 +798,22 @@ fun SettingsScreen(
                             )
                         }
                     }
+                )
+            }
+
+            SectionLabel("Backup & Restore")
+            CardGroup {
+                ActionRow(
+                    icon = Icons.Outlined.Upload,
+                    title = "Export backup (JSON)",
+                    subtitle = "Save limits, groups, schedules & settings locally",
+                    onClick = { exportBackupLauncher.launch("focusguard-backup-$todayKey.json") }
+                )
+                ActionRow(
+                    icon = Icons.Outlined.Download,
+                    title = "Restore backup (JSON)",
+                    subtitle = "Merge or replace rules from a saved file",
+                    onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) }
                 )
             }
 

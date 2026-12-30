@@ -38,7 +38,12 @@ data class FocusPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useDynamicColor: Boolean = false,
     val pinLockEnabled: Boolean = false,
-    val hasSeeded: Boolean = false
+    val hasSeeded: Boolean = false,
+    val focusRewardEnabled: Boolean = true,
+    val earnedPer25Min: Int = 10,
+    val earnedMinutesBalance: Int = 0,
+    val dailyUnlockCount: Int = 0,
+    val dailyUnlockDate: String = ""
 )
 
 class PreferencesManager(private val context: Context) {
@@ -58,6 +63,11 @@ class PreferencesManager(private val context: Context) {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
         val HAS_SEEDED = booleanPreferencesKey("has_seeded")
+        val FOCUS_REWARD_ENABLED = booleanPreferencesKey("focus_reward_enabled")
+        val EARNED_PER_25_MIN = intPreferencesKey("earned_per_25_min")
+        val EARNED_MINUTES_BALANCE = intPreferencesKey("earned_minutes_balance")
+        val DAILY_UNLOCK_COUNT = intPreferencesKey("daily_unlock_count")
+        val DAILY_UNLOCK_DATE = stringPreferencesKey("daily_unlock_date")
     }
 
     val preferencesFlow: Flow<FocusPreferences> = context.dataStore.data.map { p ->
@@ -74,7 +84,12 @@ class PreferencesManager(private val context: Context) {
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
             useDynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
             pinLockEnabled = (p[Keys.PIN_ENABLED] ?: false) && !p[Keys.PIN_HASH].isNullOrBlank(),
-            hasSeeded = p[Keys.HAS_SEEDED] ?: false
+            hasSeeded = p[Keys.HAS_SEEDED] ?: false,
+            focusRewardEnabled = p[Keys.FOCUS_REWARD_ENABLED] ?: true,
+            earnedPer25Min = p[Keys.EARNED_PER_25_MIN] ?: 10,
+            earnedMinutesBalance = p[Keys.EARNED_MINUTES_BALANCE] ?: 0,
+            dailyUnlockCount = p[Keys.DAILY_UNLOCK_COUNT] ?: 0,
+            dailyUnlockDate = p[Keys.DAILY_UNLOCK_DATE].orEmpty()
         )
     }
 
@@ -126,6 +141,45 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setHasSeeded(seeded: Boolean) {
         context.dataStore.edit { it[Keys.HAS_SEEDED] = seeded }
+    }
+
+    suspend fun setFocusRewardEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.FOCUS_REWARD_ENABLED] = enabled }
+    }
+
+    suspend fun addEarnedMinutes(minutes: Int) {
+        if (minutes <= 0) return
+        context.dataStore.edit {
+            val current = it[Keys.EARNED_MINUTES_BALANCE] ?: 0
+            it[Keys.EARNED_MINUTES_BALANCE] = (current + minutes).coerceAtMost(600)
+        }
+    }
+
+    suspend fun spendEarnedMinutes(minutes: Int): Boolean {
+        var success = false
+        context.dataStore.edit {
+            val current = it[Keys.EARNED_MINUTES_BALANCE] ?: 0
+            if (current >= minutes && minutes > 0) {
+                it[Keys.EARNED_MINUTES_BALANCE] = current - minutes
+                success = true
+            }
+        }
+        return success
+    }
+
+    /** Returns 1, 2, or 3 based on how many puzzle unlocks were already used today. */
+    fun unlockDifficultyFor(prefs: FocusPreferences, todayKey: String): Int {
+        val countToday = if (prefs.dailyUnlockDate == todayKey) prefs.dailyUnlockCount else 0
+        return (countToday + 1).coerceIn(1, 3)
+    }
+
+    suspend fun incrementDailyUnlockCount(todayKey: String) {
+        context.dataStore.edit {
+            val prevDate = it[Keys.DAILY_UNLOCK_DATE].orEmpty()
+            val prevCount = if (prevDate == todayKey) (it[Keys.DAILY_UNLOCK_COUNT] ?: 0) else 0
+            it[Keys.DAILY_UNLOCK_DATE] = todayKey
+            it[Keys.DAILY_UNLOCK_COUNT] = prevCount + 1
+        }
     }
 
     suspend fun setPin(pin: String) {

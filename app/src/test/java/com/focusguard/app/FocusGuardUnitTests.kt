@@ -1,8 +1,11 @@
 package com.focusguard.app
 
+import com.focusguard.app.data.backup.FocusBackupManager
+import com.focusguard.app.data.local.AppGroupEntity
 import com.focusguard.app.data.local.AppLimitEntity
 import com.focusguard.app.data.local.FocusSessionEntity
 import com.focusguard.app.data.local.ScheduleEntity
+import com.focusguard.app.data.prefs.FocusPreferences
 import com.focusguard.app.domain.BlockReason
 import com.focusguard.app.domain.BlockingRules
 import com.focusguard.app.domain.ChallengeType
@@ -238,5 +241,166 @@ class FocusGuardUnitTests {
         // Mixed rotates across distinct types
         val mixedTypes = (0..2).map { UnlockChallenges.generate(ChallengeType.MIXED, it)::class }.toSet()
         assertEquals(3, mixedTypes.size)
+    }
+
+    @Test
+    fun sharedGroupBudget_triggersOnCombinedUsageAndRespectsBonus() {
+        val nowMs = 1_000_000L
+        val nowDt = LocalDateTime.of(2026, 12, 30, 14, 0)
+        val group = AppGroupEntity(
+            id = 10L,
+            name = "Social Media",
+            dailyLimitMinutes = 45,
+            packagesCsv = "com.instagram.android,com.google.android.youtube,com.reddit.frontpage",
+            isEnabled = true
+        )
+        val usage = mapOf(
+            "com.instagram.android" to 25 * 60_000L,
+            "com.google.android.youtube" to 22 * 60_000L
+        )
+        val decision = BlockingRules.evaluateBlock(
+            packageName = "com.instagram.android",
+            selfPackageName = "com.focusguard.app",
+            essentialPackages = emptySet(),
+            usedTodayMillis = 25 * 60_000L,
+            activeSession = null,
+            schedules = emptyList(),
+            limit = null,
+            nowMillis = nowMs,
+            nowDateTime = nowDt,
+            todayKey = "2026-12-30",
+            groups = listOf(group),
+            usageByPkg = usage
+        )
+        assertNotNull(decision)
+        assertEquals(BlockReason.GROUP_LIMIT, decision!!.reason)
+        assertEquals(10L, decision.groupId)
+
+        // Same-day +5m bonus unlocks combined 47m < 50m
+        val bonused = group.copy(bonusMinutes = 5, bonusDate = "2026-12-30")
+        val afterBonus = BlockingRules.evaluateBlock(
+            packageName = "com.instagram.android",
+            selfPackageName = "com.focusguard.app",
+            essentialPackages = emptySet(),
+            usedTodayMillis = 25 * 60_000L,
+            activeSession = null,
+            schedules = emptyList(),
+            limit = null,
+            nowMillis = nowMs,
+            nowDateTime = nowDt,
+            todayKey = "2026-12-30",
+            groups = listOf(bonused),
+            usageByPkg = usage
+        )
+        assertNull(afterBonus)
+    }
+
+    @Test
+    fun dailyOpenLimit_blocksAfterMaxOpensAndAllowsSameDayBonusOpen() {
+        val nowMs = 1_000_000L
+        val nowDt = LocalDateTime.of(2026, 12, 30, 15, 0)
+        val limit = AppLimitEntity(
+            packageName = "com.instagram.android",
+            appLabel = "Instagram",
+            dailyLimitMinutes = 60,
+            isEnabled = true,
+            maxOpensPerDay = 6
+        )
+        // 6th open still allowed
+        assertNull(
+            BlockingRules.evaluateBlock(
+                "com.instagram.android", "com.focusguard.app", emptySet(), 10 * 60_000L,
+                null, emptyList(), limit, nowMs, nowDt, "2026-12-30", opensToday = 6
+            )
+        )
+        // 7th open triggers OPEN_LIMIT
+        val blocked = BlockingRules.evaluateBlock(
+            "com.instagram.android", "com.focusguard.app", emptySet(), 10 * 60_000L,
+            null, emptyList(), limit, nowMs, nowDt, "2026-12-30", opensToday = 7
+        )
+        assertNotNull(blocked)
+        assertEquals(BlockReason.OPEN_LIMIT, blocked!!.reason)
+
+        // Bonus +1 open on same day allows 7th open
+        val withBonus = limit.copy(bonusOpens = 1, bonusDate = "2026-12-30")
+        assertNull(
+            BlockingRules.evaluateBlock(
+                "com.instagram.android", "com.focusguard.app", emptySet(), 10 * 60_000L,
+                null, emptyList(), withBonus, nowMs, nowDt, "2026-12-30", opensToday = 7
+            )
+        )
+    }
+
+    @Test
+    fun focusScore_rewardsLowUsageAndDeepWork() {
+        val strong = BlockingRules.computeFocusScore(
+            totalMillis = 60 * 60_000L,
+            goalMillis = 180 * 60_000L,
+            blockedCount = 4,
+            completedFocusMinutes = 50
+        )
+        val weak = BlockingRules.computeFocusScore(
+            totalMillis = 300 * 60_000L,
+            goalMillis = 180 * 60_000L,
+            blockedCount = 0,
+            completedFocusMinutes = 0
+        )
+        assertTrue(strong > weak)
+        assertTrue(strong in 80..100)
+        assertTrue(weak in 5..50)
+    }
+
+    @Test
+    fun progressiveDifficulty_escalatesSequenceAndTyping() {
+        val seq1 = UnlockChallenges.generate(ChallengeType.SEQUENCE, seed = 5, difficulty = 1) as UnlockChallenge.SequenceChallenge
+        val seq2 = UnlockChallenges.generate(ChallengeType.SEQUENCE, seed = 5, difficulty = 2) as UnlockChallenge.SequenceChallenge
+        val seq3 = UnlockChallenges.generate(ChallengeType.SEQUENCE, seed = 5, difficulty = 3) as UnlockChallenge.SequenceChallenge
+        assertEquals(6, seq1.numbers.size)
+        assertEquals(8, seq2.numbers.size)
+        assertEquals(9, seq3.numbers.size)
+
+        val t1 = UnlockChallenges.generate(ChallengeType.TYPING, seed = 1, difficulty = 1) as UnlockChallenge.TypingChallenge
+        val t3 = UnlockChallenges.generate(ChallengeType.TYPING, seed = 1, difficulty = 3) as UnlockChallenge.TypingChallenge
+        assertTrue(t3.phrase.length > t1.phrase.length)
+
+        val m3 = UnlockChallenges.generate(ChallengeType.MATH, seed = 9, difficulty = 3) as UnlockChallenge.MathChallenge
+        assertTrue(UnlockChallenges.verifyMath(m3, m3.answer.toString()))
+    }
+
+    @Test
+    fun backupJson_roundTripsLimitsGroupsSchedulesAndSettings() {
+        val limits = listOf(
+            AppLimitEntity(
+                packageName = "com.google.android.youtube",
+                appLabel = "YouTube",
+                dailyLimitMinutes = 30,
+                isEnabled = true,
+                maxOpensPerDay = 6,
+                delayToOpenSeconds = 10,
+                intentPromptEnabled = true
+            )
+        )
+        val groups = listOf(
+            AppGroupEntity(id = 1, name = "Social Media", dailyLimitMinutes = 45, packagesCsv = "com.instagram.android,com.reddit.frontpage", isEnabled = true)
+        )
+        val schedules = listOf(
+            ScheduleEntity(id = 2, name = "Deep Work", daysMask = 0b0011111, startMinute = 540, endMinute = 1020, packagesCsv = "com.google.android.youtube", isEnabled = true, strictMode = true)
+        )
+        val prefs = FocusPreferences(dailyGoalMinutes = 150, focusRewardEnabled = false, customNudgeMessage = "Pause {app}")
+
+        val raw = FocusBackupManager.exportToJson(limits, groups, schedules, prefs)
+        val parsed = FocusBackupManager.parseBackup(raw)
+
+        assertEquals(2, parsed.schemaVersion)
+        assertEquals(1, parsed.limits.size)
+        assertEquals(6, parsed.limits[0].maxOpensPerDay)
+        assertEquals(10, parsed.limits[0].delayToOpenSeconds)
+        assertTrue(parsed.limits[0].intentPromptEnabled)
+        assertEquals("Social Media", parsed.groups[0].name)
+        assertEquals(45, parsed.groups[0].dailyLimitMinutes)
+        assertTrue(parsed.schedules[0].strictMode)
+        assertEquals(150, parsed.settings.dailyGoalMinutes)
+        assertFalse(parsed.settings.focusRewardEnabled)
+        assertEquals("Pause {app}", parsed.settings.customNudgeMessage)
     }
 }

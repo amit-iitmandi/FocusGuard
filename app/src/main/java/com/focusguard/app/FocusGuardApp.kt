@@ -18,6 +18,8 @@ class AppContainer(app: Application) {
     val usageTracker: UsageTracker = UsageTracker(app)
     val repository: FocusRepository = FocusRepository(
         limitDao = database.appLimitDao(),
+        groupDao = database.appGroupDao(),
+        intentDao = database.intentLogDao(),
         scheduleDao = database.scheduleDao(),
         sessionDao = database.focusSessionDao(),
         eventDao = database.blockEventDao()
@@ -41,6 +43,7 @@ class FocusGuardApp : Application() {
                 container.repository.seedDefaultSchedulesIfEmpty()
                 container.preferences.setHasSeeded(true)
             }
+            container.repository.seedDefaultGroupsIfEmpty()
         }
     }
 

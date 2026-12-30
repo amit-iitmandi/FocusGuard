@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("settings") {
                             SettingsScreen(
+                                repository = container.repository,
                                 preferences = container.preferences,
                                 usageTracker = container.usageTracker,
                                 onNavigateBack = { navController.popBackStack() }

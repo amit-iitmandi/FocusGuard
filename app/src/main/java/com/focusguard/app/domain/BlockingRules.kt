@@ -1,5 +1,6 @@
 package com.focusguard.app.domain
 
+import com.focusguard.app.data.local.AppGroupEntity
 import com.focusguard.app.data.local.AppLimitEntity
 import com.focusguard.app.data.local.FocusSessionEntity
 import com.focusguard.app.data.local.ScheduleEntity
@@ -10,6 +11,8 @@ import java.time.LocalDateTime
 enum class BlockReason(val key: String, val title: String) {
     FOCUS_SESSION("FOCUS_SESSION", "Focus session active"),
     SCHEDULE("SCHEDULE", "Scheduled block"),
+    GROUP_LIMIT("GROUP_LIMIT", "Group budget reached"),
+    OPEN_LIMIT("OPEN_LIMIT", "Daily open limit reached"),
     DAILY_LIMIT("DAILY_LIMIT", "Daily limit reached")
 }
 
@@ -19,7 +22,8 @@ data class BlockDecision(
     val label: String,
     val detail: String,
     val strictMode: Boolean = false,
-    val remainingMillis: Long = 0L
+    val remainingMillis: Long = 0L,
+    val groupId: Long? = null
 )
 
 object BlockingRules {
@@ -120,9 +124,41 @@ object BlockingRules {
         return limit.dailyLimitMinutes + bonus
     }
 
+    /** Computes effective max opens allowed today (0 = unlimited) including same-day bonus opens. */
+    fun effectiveMaxOpens(limit: AppLimitEntity, todayKey: String): Int {
+        if (limit.maxOpensPerDay <= 0) return 0
+        val bonus = if (limit.bonusDate == todayKey) limit.bonusOpens else 0
+        return limit.maxOpensPerDay + bonus
+    }
+
+    /** Computes effective shared daily allowance for a group including same-day bonus minutes. */
+    fun effectiveGroupLimitMinutes(group: AppGroupEntity, todayKey: String): Int {
+        val bonus = if (group.bonusDate == todayKey) group.bonusMinutes else 0
+        return group.dailyLimitMinutes + bonus
+    }
+
+    /** Computes a 0..100 Focus Score reflecting budget adherence, deep work, and restraint. */
+    fun computeFocusScore(
+        totalMillis: Long,
+        goalMillis: Long,
+        blockedCount: Int,
+        completedFocusMinutes: Int
+    ): Int {
+        val safeGoal = goalMillis.coerceAtLeast(1L)
+        val ratio = totalMillis.toDouble() / safeGoal.toDouble()
+        val budgetScore = when {
+            ratio <= 0.5 -> 72.0
+            ratio <= 1.0 -> 72.0 - (ratio - 0.5) * 44.0 // 72..50
+            else -> (50.0 - (ratio - 1.0) * 40.0).coerceAtLeast(12.0)
+        }
+        val focusBonus = (completedFocusMinutes * 0.45).coerceAtMost(24.0)
+        val boundaryBonus = (blockedCount * 1.5).coerceAtMost(8.0)
+        return (budgetScore + focusBonus + boundaryBonus).toInt().coerceIn(5, 100)
+    }
+
     /**
      * Evaluates whether [packageName] should be blocked right now.
-     * Priority: Focus Session > Schedule > Daily Limit.
+     * Priority: Focus Session > Schedule > Shared Group Budget > Daily Open Limit > Daily Time Limit.
      */
     fun evaluateBlock(
         packageName: String,
@@ -134,7 +170,10 @@ object BlockingRules {
         limit: AppLimitEntity?,
         nowMillis: Long,
         nowDateTime: LocalDateTime,
-        todayKey: String = LocalDate.now().toString()
+        todayKey: String = LocalDate.now().toString(),
+        groups: List<AppGroupEntity> = emptyList(),
+        usageByPkg: Map<String, Long> = emptyMap(),
+        opensToday: Int = 0
     ): BlockDecision? {
         if (packageName.isBlank() || packageName == selfPackageName || packageName in essentialPackages) {
             return null
@@ -170,7 +209,46 @@ object BlockingRules {
             }
         }
 
-        // 3. Daily Usage Limit
+        // 3. Shared Group Budget
+        for (group in groups) {
+            if (group.isEnabled && packageName in group.packages) {
+                val allowedMinutes = effectiveGroupLimitMinutes(group, todayKey)
+                val groupUsedMillis = group.packages.sumOf { p ->
+                    if (p == packageName) maxOf(usageByPkg[p] ?: 0L, usedTodayMillis)
+                    else usageByPkg[p] ?: 0L
+                }
+                if (allowedMinutes <= 0 || groupUsedMillis >= allowedMinutes * 60_000L) {
+                    return BlockDecision(
+                        packageName = packageName,
+                        reason = BlockReason.GROUP_LIMIT,
+                        label = group.name,
+                        detail = if (allowedMinutes <= 0) {
+                            "Shared group \"${group.name}\" is paused today"
+                        } else {
+                            "Group used ${formatDuration(groupUsedMillis)} of ${formatDurationMinutes(allowedMinutes)} combined budget"
+                        },
+                        strictMode = false,
+                        groupId = group.id
+                    )
+                }
+            }
+        }
+
+        // 4. Daily Open / Launch Limit
+        if (limit != null && limit.isEnabled && limit.maxOpensPerDay > 0) {
+            val maxOpens = effectiveMaxOpens(limit, todayKey)
+            if (opensToday > maxOpens) {
+                return BlockDecision(
+                    packageName = packageName,
+                    reason = BlockReason.OPEN_LIMIT,
+                    label = "Open cap reached",
+                    detail = "Opened $opensToday times (limit $maxOpens/day for ${limit.appLabel})",
+                    strictMode = false
+                )
+            }
+        }
+
+        // 5. Daily Usage Limit
         if (limit != null && limit.isEnabled) {
             val allowedMinutes = effectiveLimitMinutes(limit, todayKey)
             if (allowedMinutes <= 0) {
@@ -212,4 +290,17 @@ object BlockingRules {
         val warnAtMillis = allowedMillis - warningThresholdMinutes * 60_000L
         return usedTodayMillis in warnAtMillis until allowedMillis
     }
+}
+
+object IntentReasons {
+    val all: List<Pair<String, String>> = listOf(
+        "WORK" to "Work / Study",
+        "MESSAGE" to "Message",
+        "BREAK" to "Break",
+        "BORED" to "Bored",
+        "HABIT" to "Habit",
+        "OTHER" to "Other"
+    )
+
+    fun labelFor(key: String): String = all.firstOrNull { it.first == key }?.second ?: key
 }

@@ -33,12 +33,71 @@ interface AppLimitDao {
 
     @Query("UPDATE app_limits SET bonusMinutes = :minutes, bonusDate = :date WHERE packageName = :pkg")
     suspend fun setBonus(pkg: String, minutes: Int, date: String)
+
+    @Query("UPDATE app_limits SET bonusOpens = :opens, bonusDate = :date WHERE packageName = :pkg")
+    suspend fun setBonusOpens(pkg: String, opens: Int, date: String)
+
+    @Query("DELETE FROM app_limits")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface AppGroupDao {
+    @Query("SELECT * FROM app_groups ORDER BY id ASC")
+    fun observeAll(): Flow<List<AppGroupEntity>>
+
+    @Query("SELECT * FROM app_groups WHERE isEnabled = 1")
+    suspend fun getEnabledOnce(): List<AppGroupEntity>
+
+    @Query("SELECT * FROM app_groups ORDER BY id ASC")
+    suspend fun getAllOnce(): List<AppGroupEntity>
+
+    @Query("SELECT * FROM app_groups WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): AppGroupEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(group: AppGroupEntity): Long
+
+    @Update
+    suspend fun update(group: AppGroupEntity)
+
+    @Delete
+    suspend fun delete(group: AppGroupEntity)
+
+    @Query("UPDATE app_groups SET bonusMinutes = :minutes, bonusDate = :date WHERE id = :id")
+    suspend fun setBonus(id: Long, minutes: Int, date: String)
+
+    @Query("DELETE FROM app_groups")
+    suspend fun deleteAll()
+}
+
+data class IntentReasonCount(
+    val reason: String,
+    val count: Int
+)
+
+@Dao
+interface IntentLogDao {
+    @Query("SELECT * FROM intent_logs WHERE createdAt >= :since ORDER BY createdAt DESC LIMIT 100")
+    fun observeSince(since: Long): Flow<List<IntentLogEntity>>
+
+    @Query("SELECT reason, COUNT(*) as count FROM intent_logs WHERE createdAt >= :since GROUP BY reason ORDER BY count DESC")
+    fun observeCountsSince(since: Long): Flow<List<IntentReasonCount>>
+
+    @Insert
+    suspend fun insert(entry: IntentLogEntity)
+
+    @Query("DELETE FROM intent_logs")
+    suspend fun deleteAll()
 }
 
 @Dao
 interface ScheduleDao {
     @Query("SELECT * FROM schedules ORDER BY id ASC")
     fun observeAll(): Flow<List<ScheduleEntity>>
+
+    @Query("SELECT * FROM schedules ORDER BY id ASC")
+    suspend fun getAllOnce(): List<ScheduleEntity>
 
     @Query("SELECT * FROM schedules WHERE isEnabled = 1")
     suspend fun getEnabledOnce(): List<ScheduleEntity>
@@ -51,6 +110,9 @@ interface ScheduleDao {
 
     @Delete
     suspend fun delete(schedule: ScheduleEntity)
+
+    @Query("DELETE FROM schedules")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -63,6 +125,9 @@ interface FocusSessionDao {
 
     @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC LIMIT 20")
     fun observeRecent(): Flow<List<FocusSessionEntity>>
+
+    @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM focus_sessions WHERE completed = 1 AND startedAt >= :since")
+    fun observeCompletedMinutesSince(since: Long): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(session: FocusSessionEntity): Long

@@ -96,6 +96,10 @@ fun DashboardScreen(
     val limits by repository.observeLimits().collectAsState(initial = emptyList())
     val activeSession by repository.observeActiveSession().collectAsState(initial = null)
     val blockedToday by repository.observeBlockedTodayCount().collectAsState(initial = 0)
+    val sevenDaysAgoMillis = remember { UsageTracker.startOfTodayMillis() - 6L * 86_400_000L }
+    val intentCounts by repository.observeIntentCountsSince(sevenDaysAgoMillis).collectAsState(initial = emptyList())
+    val weeklyFocusMins by repository.observeCompletedFocusMinutesSince(sevenDaysAgoMillis).collectAsState(initial = 0)
+    val todayFocusMins by repository.observeCompletedFocusMinutesSince(UsageTracker.startOfTodayMillis()).collectAsState(initial = 0)
 
     var hasPermission by remember { mutableStateOf(usageTracker.hasUsageStatsPermission()) }
     var hasOverlay by remember { mutableStateOf(usageTracker.hasOverlayPermission()) }
@@ -129,6 +133,9 @@ fun DashboardScreen(
     }
     val goalMillis = prefs.dailyGoalMinutes * 60_000L
     val progress = (summary.totalMillis.toFloat() / goalMillis.coerceAtLeast(1L)).coerceIn(0f, 1f)
+    val focusScore = remember(summary.totalMillis, goalMillis, blockedToday, todayFocusMins) {
+        BlockingRules.computeFocusScore(summary.totalMillis, goalMillis, blockedToday, todayFocusMins)
+    }
     val gaugeColor = when {
         progress >= 1f -> FocusCoral
         progress >= 0.8f -> FocusAmber
@@ -355,11 +362,30 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.width(20.dp))
 
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = if (summary.totalMillis <= goalMillis) "WITHIN BUDGET" else "OVER BUDGET",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = gaugeColor
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "SCORE $focusScore",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (focusScore >= 70) FocusTeal else if (focusScore >= 45) FocusAmber else FocusCoral,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (prefs.focusRewardEnabled) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = FocusTeal.copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        text = "+${prefs.earnedMinutesBalance}m bank",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = FocusTeal,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
                         val remaining = (goalMillis - summary.totalMillis).coerceAtLeast(0L)
                         Text(
                             text = if (remaining > 0) "${BlockingRules.formatDuration(remaining)} left today"
@@ -517,6 +543,148 @@ fun DashboardScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Weekly Digest & 7-Day Trigger Insights
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val weekTotalMs = trend.sumOf { it.totalMillis }
+                val avgDailyMs = if (trend.isNotEmpty()) weekTotalMs / trend.size else 0L
+                val daysUnderGoal = trend.count { it.totalMillis <= goalMillis }
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "WEEKLY DIGEST",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = if (trend.isNotEmpty()) "$daysUnderGoal / ${trend.size} days on goal" else "Last 7 days",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FocusTeal
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LedgerStat(
+                            value = BlockingRules.formatDuration(weekTotalMs),
+                            label = "7D TOTAL",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight(0.75f)
+                                .background(MaterialTheme.colorScheme.outlineVariant)
+                        )
+                        LedgerStat(
+                            value = BlockingRules.formatDuration(avgDailyMs),
+                            label = "DAILY AVG",
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight(0.75f)
+                                .background(MaterialTheme.colorScheme.outlineVariant)
+                        )
+                        LedgerStat(
+                            value = BlockingRules.formatDurationMinutes(weeklyFocusMins).replace("Always blocked", "0m"),
+                            label = "DEEP WORK",
+                            color = FocusTeal,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (intentCounts.isNotEmpty()) {
+            item {
+                val totalIntents = intentCounts.sumOf { it.count }.coerceAtLeast(1)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "TRIGGER INSIGHTS (7D)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "$totalIntents check-ins",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        intentCounts.take(4).forEach { row ->
+                            val frac = row.count.toFloat() / totalIntents.toFloat()
+                            val pct = (frac * 100).toInt()
+                            val color = when (row.reason) {
+                                "WORK", "MESSAGE" -> FocusTeal
+                                "BREAK" -> MaterialTheme.colorScheme.primary
+                                "BORED", "HABIT" -> FocusAmber
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        com.focusguard.app.domain.IntentReasons.labelFor(row.reason),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "${row.count} · $pct%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = color
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { frac },
+                                    color = color,
+                                    trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(3.dp))
                                 )
                             }
                         }

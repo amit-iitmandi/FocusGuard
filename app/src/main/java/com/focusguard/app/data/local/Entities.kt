@@ -13,7 +13,39 @@ data class AppLimitEntity(
     val warningNotifiedDate: String? = null,
     val bonusMinutes: Int = 0,
     val bonusDate: String? = null,
+    /** 0 = unlimited opens per day */
+    val maxOpensPerDay: Int = 0,
+    val bonusOpens: Int = 0,
+    /** 0 = no mindful delay, otherwise 5/10/15s breathing gate before entering */
+    val delayToOpenSeconds: Int = 0,
+    /** Prompt "Why are you opening this?" once per visit */
+    val intentPromptEnabled: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "app_groups")
+data class AppGroupEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Combined daily allowance across all apps in the group (minutes). 0 = always blocked. */
+    val dailyLimitMinutes: Int,
+    val packagesCsv: String = "",
+    val isEnabled: Boolean = true,
+    val bonusMinutes: Int = 0,
+    val bonusDate: String? = null
+) {
+    val packages: Set<String>
+        get() = packagesCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+}
+
+@Entity(tableName = "intent_logs")
+data class IntentLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val packageName: String,
+    val appLabel: String,
+    /** WORK, MESSAGE, BREAK, BORED, HABIT, OTHER */
+    val reason: String,
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "schedules")

@@ -51,12 +51,14 @@ import com.focusguard.app.ui.theme.classicCardBorder
 fun UnlockChallengeDialog(
     challengeType: ChallengeType,
     actionLabel: String,
+    difficulty: Int = 1,
     onSolved: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val safeLevel = difficulty.coerceIn(1, 3)
     var seed by remember { mutableIntStateOf((System.currentTimeMillis() and 0xFFFF).toInt()) }
-    val challenge = remember(challengeType, seed) {
-        UnlockChallenges.generate(challengeType, seed)
+    val challenge = remember(challengeType, seed, safeLevel) {
+        UnlockChallenges.generate(challengeType, seed, safeLevel)
     }
 
     var textInput by remember(challenge) { mutableStateOf("") }
@@ -80,7 +82,7 @@ fun UnlockChallengeDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "MINDFUL CHECK",
+                        text = if (safeLevel > 1) "MINDFUL CHECK · LEVEL $safeLevel" else "MINDFUL CHECK",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )

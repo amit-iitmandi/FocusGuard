@@ -45,6 +45,8 @@ class MonitoringService : Service() {
     private var lastSummaryRefreshAt: Long = 0L
     private var cachedUsageDateKey: String = ""
     private var cachedUsageByPkg: Map<String, Long> = emptyMap()
+    private var cachedOpensByPkg: Map<String, Int> = emptyMap()
+    private val clearedVisitPackages = mutableSetOf<String>()
     private var sessionAppPkg: String? = null
     private var sessionStartMillis: Long = 0L
     private var sessionLastNudgedStep: Int = 0
@@ -104,6 +106,7 @@ class MonitoringService : Service() {
                     sessionAppPkg = null
                     sessionStartMillis = 0L
                     sessionLastNudgedStep = 0
+                    clearedVisitPackages.clear()
                     delay(3_000L)
                     continue
                 }
@@ -112,32 +115,46 @@ class MonitoringService : Service() {
                 val nowDateTime = LocalDateTime.now()
                 val todayKey = LocalDate.now().toString()
 
-                // Auto-complete expired focus session
+                // Auto-complete expired focus session and award Earned Screen Time
                 var activeSession = repo.getActiveSessionOnce()
                 if (activeSession != null && activeSession.endsAt <= now) {
                     repo.finishSession(activeSession.id, completed = true)
+                    val rewardBody = if (prefs.focusRewardEnabled) {
+                        val reward = (activeSession.durationMinutes * prefs.earnedPer25Min / 25).coerceAtLeast(2)
+                        prefsManager.addEarnedMinutes(reward)
+                        "Nice work finishing \"${activeSession.label}\". You earned +${reward}m in your bank!"
+                    } else {
+                        "Nice work finishing \"${activeSession.label}\". Your apps are unlocked."
+                    }
                     postAlert(
                         id = FOCUS_DONE_NOTIFICATION_ID,
                         title = "Focus session complete!",
-                        body = "Nice work finishing \"${activeSession.label}\". Your apps are unlocked.",
+                        body = rewardBody,
                         contentIntent = buildMainPendingIntent(FOCUS_DONE_NOTIFICATION_ID)
                     )
                     activeSession = null
                 }
 
-                // Refresh today's usage map every ~3 seconds; merge monotonically within the same day
+                // Refresh today's usage & launch maps every ~3 seconds; merge monotonically within same day
                 if (now - lastSummaryRefreshAt >= 3_000L || cachedUsageDateKey != todayKey) {
                     val summary = tracker.getTodaySummary()
-                    val fresh = summary.apps.associate { it.packageName to it.usageMillis }
+                    val freshUsage = summary.apps.associate { it.packageName to it.usageMillis }
+                    val freshOpens = summary.apps.associate { it.packageName to it.launchCount }
                     if (cachedUsageDateKey != todayKey) {
                         cachedUsageDateKey = todayKey
-                        cachedUsageByPkg = fresh
-                    } else if (fresh.isNotEmpty()) {
-                        val merged = cachedUsageByPkg.toMutableMap()
-                        for ((pkg, ms) in fresh) {
-                            merged[pkg] = maxOf(merged[pkg] ?: 0L, ms)
+                        cachedUsageByPkg = freshUsage
+                        cachedOpensByPkg = freshOpens
+                    } else if (freshUsage.isNotEmpty()) {
+                        val mergedUsage = cachedUsageByPkg.toMutableMap()
+                        val mergedOpens = cachedOpensByPkg.toMutableMap()
+                        for ((pkg, ms) in freshUsage) {
+                            mergedUsage[pkg] = maxOf(mergedUsage[pkg] ?: 0L, ms)
                         }
-                        cachedUsageByPkg = merged
+                        for ((pkg, cnt) in freshOpens) {
+                            mergedOpens[pkg] = maxOf(mergedOpens[pkg] ?: 0, cnt)
+                        }
+                        cachedUsageByPkg = mergedUsage
+                        cachedOpensByPkg = mergedOpens
                     }
                     lastSummaryRefreshAt = now
 
@@ -159,7 +176,13 @@ class MonitoringService : Service() {
                 }
 
                 val fgPkg = tracker.getForegroundPackage(trackedForegroundPkg)
+                val previousFg = trackedForegroundPkg
                 trackedForegroundPkg = fgPkg
+
+                // Clear visit-entry approval when user leaves an app
+                if (previousFg != null && previousFg != fgPkg) {
+                    clearedVisitPackages.remove(previousFg)
+                }
 
                 // Never cover FocusGuard itself or home launcher/system UI
                 if (fgPkg == null || fgPkg == packageName || fgPkg in tracker.essentialPackages) {
@@ -180,8 +203,10 @@ class MonitoringService : Service() {
                 }
 
                 val schedules = repo.getEnabledSchedulesOnce()
+                val groups = repo.getEnabledGroupsOnce()
                 val limit = repo.getLimitForPackage(fgPkg)
                 val usedMs = cachedUsageByPkg[fgPkg] ?: 0L
+                val opensToday = cachedOpensByPkg[fgPkg] ?: 0
 
                 val decision = BlockingRules.evaluateBlock(
                     packageName = fgPkg,
@@ -193,7 +218,10 @@ class MonitoringService : Service() {
                     limit = limit,
                     nowMillis = now,
                     nowDateTime = nowDateTime,
-                    todayKey = todayKey
+                    todayKey = todayKey,
+                    groups = groups,
+                    usageByPkg = cachedUsageByPkg,
+                    opensToday = opensToday
                 )
 
                 val appLabel = tracker.getAppLabel(fgPkg)
@@ -213,29 +241,66 @@ class MonitoringService : Service() {
                         seed = nudgeSeed
                     )
 
+                    val canSnooze = !decision.strictMode && (
+                        decision.reason == BlockReason.DAILY_LIMIT ||
+                            decision.reason == BlockReason.GROUP_LIMIT ||
+                            decision.reason == BlockReason.OPEN_LIMIT
+                        )
+                    val unlockLabel = when (decision.reason) {
+                        BlockReason.OPEN_LIMIT -> "+1 open"
+                        else -> "+5 minutes"
+                    }
+                    val difficulty = prefsManager.unlockDifficultyFor(prefs, todayKey)
+
                     if (tracker.hasOverlayPermission()) {
-                        // Instant real WindowManager overlay right on top of YouTube / blocked app!
                         overlayBlocker.show(
                             packageName = fgPkg,
                             appLabel = appLabel,
                             reasonTitle = decision.reason.title,
                             ruleLabel = decision.label,
                             detail = decision.detail,
-                            canSnooze = decision.reason == BlockReason.DAILY_LIMIT && !decision.strictMode,
+                            canSnooze = canSnooze,
                             strictMode = decision.strictMode,
                             cooldownSeconds = prefs.strictCooldownSeconds,
                             quoteMessage = quote,
                             challengeType = prefs.challengeType,
                             challengeSeed = (nudgeSeed++ + (now / 1000L).toInt()),
+                            challengeDifficulty = difficulty,
+                            unlockLabel = unlockLabel,
+                            earnedMinutesAvailable = if (decision.reason != BlockReason.OPEN_LIMIT) prefs.earnedMinutesBalance else 0,
+                            onSpendEarnedTime = if (decision.reason != BlockReason.OPEN_LIMIT) {
+                                { pkg ->
+                                    scope.launch {
+                                        if (prefsManager.spendEarnedMinutes(5)) {
+                                            if (decision.reason == BlockReason.GROUP_LIMIT && decision.groupId != null) {
+                                                repo.grantGroupBonusMinutes(decision.groupId, 5)
+                                            } else {
+                                                repo.grantBonusMinutes(pkg, 5)
+                                            }
+                                            lastSummaryRefreshAt = 0L
+                                        }
+                                    }
+                                }
+                            } else null,
                             onGrantFiveMinutes = { pkg ->
                                 scope.launch {
-                                    repo.grantBonusMinutes(pkg, 5)
+                                    when {
+                                        decision.reason == BlockReason.GROUP_LIMIT && decision.groupId != null -> {
+                                            repo.grantGroupBonusMinutes(decision.groupId, 5)
+                                        }
+                                        decision.reason == BlockReason.OPEN_LIMIT -> {
+                                            repo.grantBonusOpen(pkg, 1)
+                                        }
+                                        else -> {
+                                            repo.grantBonusMinutes(pkg, 5)
+                                        }
+                                    }
+                                    prefsManager.incrementDailyUnlockCount(todayKey)
                                     lastSummaryRefreshAt = 0L
                                 }
                             }
                         )
                     } else {
-                        // Overlay permission missing — post a direct alert instead of launching over FocusGuard
                         if (fgPkg != lastNotifiedBlockedPkg || (now - lastNotifiedBlockedAt) >= 12_000L) {
                             lastNotifiedBlockedPkg = fgPkg
                             lastNotifiedBlockedAt = now
@@ -265,6 +330,30 @@ class MonitoringService : Service() {
                         }
                     }
                 } else {
+                    // Check once-per-visit Delay-to-Open & "Why are you opening this?" Intent Prompt
+                    val needsEntryGate = limit != null &&
+                        limit.isEnabled &&
+                        fgPkg !in clearedVisitPackages &&
+                        (limit.delayToOpenSeconds > 0 || limit.intentPromptEnabled) &&
+                        tracker.hasOverlayPermission()
+
+                    if (needsEntryGate && limit != null) {
+                        overlayBlocker.showDelayAndIntent(
+                            packageName = fgPkg,
+                            appLabel = appLabel,
+                            delaySeconds = limit.delayToOpenSeconds,
+                            showIntentPrompt = limit.intentPromptEnabled,
+                            onAllowed = { reasonKey ->
+                                clearedVisitPackages.add(fgPkg)
+                                if (!reasonKey.isNullOrBlank()) {
+                                    scope.launch { repo.logIntent(fgPkg, appLabel, reasonKey) }
+                                }
+                            }
+                        )
+                        delay(450L)
+                        continue
+                    }
+
                     overlayBlocker.dismiss()
                     lastLoggedPkg = null
 

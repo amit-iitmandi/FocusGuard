@@ -105,13 +105,20 @@ fun FocusScreen(
         }
     }
 
+    val todayKey = remember { java.time.LocalDate.now().toString() }
+    val puzzleDifficulty = preferences.unlockDifficultyFor(prefs, todayKey)
+
     if (showEndPuzzle) {
         UnlockChallengeDialog(
             challengeType = prefs.challengeType,
             actionLabel = "End session",
+            difficulty = puzzleDifficulty,
             onSolved = {
                 showEndPuzzle = false
-                scope.launch { repository.stopAllSessions() }
+                scope.launch {
+                    preferences.incrementDailyUnlockCount(todayKey)
+                    repository.stopAllSessions()
+                }
             },
             onDismiss = { showEndPuzzle = false }
         )
@@ -141,19 +148,48 @@ fun FocusScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    "CHRONOGRAPH",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text("Focus Session", style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    "Uninterrupted sprints with distracting apps held at bay.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "CHRONOGRAPH",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text("Focus Session", style = MaterialTheme.typography.headlineLarge)
+                    Text(
+                        "Uninterrupted sprints with distracting apps held at bay.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (prefs.focusRewardEnabled) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = FocusTeal.copy(alpha = 0.14f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, FocusTeal.copy(alpha = 0.4f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                "+${prefs.earnedMinutesBalance}m",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = FocusTeal
+                            )
+                            Text(
+                                "EARNED",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = FocusTeal
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -282,6 +318,14 @@ fun FocusScreen(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("Apps to pause (${selectedPackages.size} selected)")
+                        }
+                        if (prefs.focusRewardEnabled) {
+                            val rewardPreview = (durationMinutes * prefs.earnedPer25Min / 25).coerceAtLeast(2)
+                            Text(
+                                text = "Complete to bank +${rewardPreview}m of earned break time",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FocusTeal
+                            )
                         }
                         Button(
                             enabled = selectedPackages.isNotEmpty(),

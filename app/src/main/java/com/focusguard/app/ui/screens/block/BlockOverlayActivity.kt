@@ -78,6 +78,13 @@ class BlockOverlayActivity : ComponentActivity() {
         setContent {
             val prefs by container.preferences.preferencesFlow.collectAsState(initial = FocusPreferences())
             val scope = rememberCoroutineScope()
+            val todayKey = remember { java.time.LocalDate.now().toString() }
+            val difficulty = container.preferences.unlockDifficultyFor(prefs, todayKey)
+            val canSnooze = !strictMode && (
+                reasonKey == BlockReason.DAILY_LIMIT.key ||
+                    reasonKey == BlockReason.OPEN_LIMIT.key ||
+                    reasonKey == BlockReason.GROUP_LIMIT.key
+                )
 
             FocusGuardTheme(themeMode = prefs.themeMode, dynamicColor = prefs.useDynamicColor) {
                 BlockScreen(
@@ -86,15 +93,30 @@ class BlockOverlayActivity : ComponentActivity() {
                     reasonTitle = reasonTitle,
                     ruleLabel = ruleLabel,
                     detail = detail,
-                    canSnooze = reasonKey == BlockReason.DAILY_LIMIT.key && !strictMode,
+                    canSnooze = canSnooze,
                     strictMode = strictMode,
                     cooldownSeconds = cooldown,
                     challengeType = prefs.challengeType,
+                    challengeDifficulty = difficulty,
+                    earnedMinutesAvailable = prefs.earnedMinutesBalance,
                     usageTracker = container.usageTracker,
                     onGoHome = ::goHome,
+                    onSpendEarnedTime = {
+                        scope.launch {
+                            if (container.preferences.spendEarnedMinutes(5)) {
+                                container.repository.grantBonusMinutes(pkg, 5)
+                                finish()
+                            }
+                        }
+                    },
                     onGrantFiveMinutes = {
                         scope.launch {
-                            container.repository.grantBonusMinutes(pkg, 5)
+                            if (reasonKey == BlockReason.OPEN_LIMIT.key) {
+                                container.repository.grantBonusOpen(pkg, 1)
+                            } else {
+                                container.repository.grantBonusMinutes(pkg, 5)
+                            }
+                            container.preferences.incrementDailyUnlockCount(todayKey)
                             finish()
                         }
                     }
@@ -135,8 +157,11 @@ private fun BlockScreen(
     strictMode: Boolean,
     cooldownSeconds: Int,
     challengeType: ChallengeType,
+    challengeDifficulty: Int,
+    earnedMinutesAvailable: Int,
     usageTracker: com.focusguard.app.usage.UsageTracker,
     onGoHome: () -> Unit,
+    onSpendEarnedTime: () -> Unit,
     onGrantFiveMinutes: () -> Unit
 ) {
     var countdownRunning by remember { mutableStateOf(false) }
@@ -156,6 +181,7 @@ private fun BlockScreen(
         UnlockChallengeDialog(
             challengeType = challengeType,
             actionLabel = "Unlock +5 min",
+            difficulty = challengeDifficulty,
             onSolved = {
                 showPuzzle = false
                 onGrantFiveMinutes()
@@ -255,6 +281,16 @@ private fun BlockScreen(
                     Text("Go back home", style = MaterialTheme.typography.titleMedium)
                 }
 
+                if (canSnooze && earnedMinutesAvailable >= 5) {
+                    OutlinedButton(
+                        onClick = onSpendEarnedTime,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Spend 5m from Earned Bank (${earnedMinutesAvailable}m left)")
+                    }
+                }
+
                 if (canSnooze) {
                     if (challengeType != ChallengeType.NONE) {
                         OutlinedButton(
@@ -262,7 +298,7 @@ private fun BlockScreen(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Solve puzzle for +5 minutes")
+                            Text("Solve Lv.$challengeDifficulty puzzle for +5 minutes")
                         }
                     } else if (!countdownRunning) {
                         TextButton(onClick = {
