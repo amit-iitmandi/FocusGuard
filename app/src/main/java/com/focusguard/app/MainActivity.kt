@@ -61,6 +61,29 @@ class MainActivity : ComponentActivity() {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
 
+            fun navigateToTab(route: String) {
+                if (navController.currentDestination?.route == route) return
+                if (route == "dashboard") {
+                    val popped = navController.popBackStack(
+                        route = "dashboard",
+                        inclusive = false,
+                        saveState = true
+                    )
+                    if (!popped) {
+                        navController.navigate("dashboard") {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                } else {
+                    navController.navigate(route) {
+                        popUpTo("dashboard") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+
             LaunchedEffect(prefs.monitoringEnabled) {
                 if (prefs.monitoringEnabled && container.usageTracker.hasUsageStatsPermission()) {
                     MonitoringService.start(this@MainActivity)
@@ -83,13 +106,7 @@ class MainActivity : ComponentActivity() {
                                     bottomTabs.forEach { tab ->
                                         NavigationBarItem(
                                             selected = currentRoute == tab.route,
-                                            onClick = {
-                                                navController.navigate(tab.route) {
-                                                    popUpTo("dashboard") { saveState = true }
-                                                    launchSingleTop = true
-                                                    restoreState = true
-                                                }
-                                            },
+                                            onClick = { navigateToTab(tab.route) },
                                             colors = NavigationBarItemDefaults.colors(
                                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                                 selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -116,8 +133,8 @@ class MainActivity : ComponentActivity() {
                                 repository = container.repository,
                                 usageTracker = container.usageTracker,
                                 preferences = container.preferences,
-                                onGoToLimits = { navController.navigate("limits") },
-                                onGoToFocus = { navController.navigate("focus") },
+                                onGoToLimits = { navigateToTab("limits") },
+                                onGoToFocus = { navigateToTab("focus") },
                                 onOpenSettings = { navController.navigate("settings") }
                             )
                         }
