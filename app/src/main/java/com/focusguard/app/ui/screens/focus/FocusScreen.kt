@@ -149,14 +149,15 @@ fun FocusScreen(
         )
     }
 
+    val isDark = com.focusguard.app.ui.theme.LocalIsDarkTheme.current
     val cardBorder = classicCardBorder()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 128.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -166,9 +167,9 @@ fun FocusScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Focus", style = MaterialTheme.typography.headlineLarge)
+                    Text("The Forge", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
                     Text(
-                        "Block distractions & bank earned break time.",
+                        "Hold still to charge your crystal.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -176,13 +177,13 @@ fun FocusScreen(
                 if (prefs.focusRewardEnabled) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = OpalMint.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, OpalMint.copy(alpha = 0.4f))
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            "+${prefs.earnedMinutesBalance}m bank",
+                            "+${prefs.earnedMinutesBalance}m vault",
                             style = MaterialTheme.typography.labelMedium,
-                            color = FocusTeal,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
@@ -195,74 +196,87 @@ fun FocusScreen(
             if (session != null && session.endsAt > nowMillis) {
                 val totalMs = (session.durationMinutes * 60_000L).coerceAtLeast(1L)
                 val remainingMs = (session.endsAt - nowMillis).coerceAtLeast(0L)
-                val frac = (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f)
+                val elapsedFrac = (1f - (remainingMs.toFloat() / totalMs)).coerceIn(0f, 1f)
                 val mins = remainingMs / 60_000L
                 val secs = (remainingMs / 1000L) % 60L
 
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, OpalViolet.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(30.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(28.dp),
+                            .padding(horizontal = 22.dp, vertical = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = OpalMint.copy(alpha = 0.14f)
+                            color = FocusTeal.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, FocusTeal.copy(alpha = 0.34f))
                         ) {
                             Text(
-                                text = "● ${session.label.uppercase()}",
+                                text = "● DISTILLING ${session.label.uppercase()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = FocusTeal,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(22.dp))
-                        Box(modifier = Modifier.size(230.dp), contentAlignment = Alignment.Center) {
-                            val track = MaterialTheme.colorScheme.outlineVariant
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val cx = size.width / 2f
-                                val cy = size.height / 2f
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(OpalViolet.copy(alpha = 0.22f), OpalMint.copy(alpha = 0.08f), Color.Transparent),
-                                        center = Offset(cx, cy),
-                                        radius = size.minDimension / 2f
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FocusGem(
+                            score = 62,
+                            size = 212.dp,
+                            pulseActive = true,
+                            showOrbitals = true,
+                            showBeam = isDark,
+                            orbitalColor = com.focusguard.app.ui.theme.GeodeCopper,
+                            overrideDrawable = com.focusguard.app.R.drawable.gem_amethyst_sapphire
+                        )
+                        Text(
+                            text = "%02d:%02d".format(mins, secs),
+                            style = MaterialTheme.typography.displayLarge,
+                            color = if (isDark) com.focusguard.app.ui.theme.GeodeChampagne else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${session.packages.size} distracting apps sealed · ${session.durationMinutes}m ritual",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(999.dp))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(elapsedFrac.coerceAtLeast(0.04f))
+                                    .height(7.dp)
+                                    .background(
+                                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                            listOf(
+                                                com.focusguard.app.ui.theme.GeodeSeafoam,
+                                                com.focusguard.app.ui.theme.GeodeGold,
+                                                com.focusguard.app.ui.theme.GeodeCopper
+                                            )
+                                        ),
+                                        shape = RoundedCornerShape(999.dp)
                                     )
-                                )
-                                val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-                                val inset = 14.dp.toPx()
-                                val sz = Size(size.width - inset * 2, size.height - inset * 2)
-                                drawArc(track, 0f, 360f, false, Offset(inset, inset), sz, style = stroke)
-                                drawArc(
-                                    brush = Brush.sweepGradient(listOf(OpalMint, OpalSky, OpalViolet, OpalLilac, OpalMint)),
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * frac,
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = sz,
-                                    style = stroke
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "%02d:%02d".format(mins, secs),
-                                    style = MaterialTheme.typography.displayLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${session.packages.size} apps shielded",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            )
                         }
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (prefs.focusRewardEnabled) {
+                            val reward = (session.durationMinutes * prefs.earnedPer25Min / 25).coerceAtLeast(2)
+                            Text(
+                                text = "Crystal forged at 00:00 → +${reward}m earned",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = FocusTeal
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(18.dp))
                         OutlinedButton(
                             onClick = {
                                 if (prefs.challengeType == ChallengeType.NONE) {
@@ -278,7 +292,7 @@ fun FocusScreen(
                             Icon(Icons.Outlined.Stop, null, tint = FocusCoral, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                if (prefs.challengeType == ChallengeType.NONE) "End session" else "Solve Lv.$puzzleDifficulty to end",
+                                if (prefs.challengeType == ChallengeType.NONE) "Break seal" else "Break seal (Lv.$puzzleDifficulty puzzle)",
                                 color = FocusCoral,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -287,8 +301,8 @@ fun FocusScreen(
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(30.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f),
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -297,11 +311,19 @@ fun FocusScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        FocusGem(score = 88, size = 104.dp, pulseActive = true)
+                        FocusGem(
+                            score = 62,
+                            size = 152.dp,
+                            pulseActive = true,
+                            showOrbitals = true,
+                            showBeam = isDark,
+                            orbitalColor = com.focusguard.app.ui.theme.GeodeCopper,
+                            overrideDrawable = com.focusguard.app.R.drawable.gem_amethyst_sapphire
+                        )
                         OutlinedTextField(
                             value = label,
                             onValueChange = { label = it },
-                            label = { Text("Session intention") },
+                            label = { Text("Ritual intention") },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()

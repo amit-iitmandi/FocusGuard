@@ -104,7 +104,7 @@ fun SchedulesScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -120,7 +120,7 @@ fun SchedulesScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Rounded.Add, null) },
-                text = { Text("New rule", fontWeight = FontWeight.Bold) },
+                text = { Text("New ritual", fontWeight = FontWeight.Bold) },
                 modifier = Modifier.padding(bottom = 84.dp)
             )
         }
@@ -135,7 +135,7 @@ fun SchedulesScreen(
                 .padding(innerPadding)
         ) {
             item {
-                Text("Rules", style = MaterialTheme.typography.headlineLarge)
+                Text("Rituals", style = MaterialTheme.typography.headlineLarge)
                 Text(
                     "Automated schedules & overnight protection.",
                     style = MaterialTheme.typography.bodySmall,

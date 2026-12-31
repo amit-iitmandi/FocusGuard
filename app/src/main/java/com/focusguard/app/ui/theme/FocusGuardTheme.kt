@@ -22,125 +22,166 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.data.prefs.ThemeMode
 
-// Opal-inspired pure-black + iridescent milestone palette
-val OpalMint = Color(0xFF8CFFDD)
-val OpalLilac = Color(0xFFE2C9FF)
+// FocusGuard Signature Palette: "Midnight Geode" (Dark) + "Sunlit Atelier" (Light)
+val GeodeDeep = Color(0xFF071318)          // Ocean-midnight teal top
+val GeodeMid = Color(0xFF091820)           // Velvet teal center
+val GeodeBasalt = Color(0xFF070A0D)        // Deep volcanic basalt bottom
+val GeodeGlass = Color(0xCC11222B)         // Smoked sea-glass card surface
+val GeodeGold = Color(0xFFE8C68E)          // Champagne gold accent
+val GeodeChampagne = Color(0xFFF4E4C1)     // Warm moonlight cream
+val GeodeCopper = Color(0xFFE5987E)        // Burnished rose-copper
+val GeodeSeafoam = Color(0xFF8BEAD3)       // Refracted seafoam mint
+
+val AtelierAlabaster = Color(0xFFFBF9F5)   // Airy sunlit stone top
+val AtelierStone = Color(0xFFF4F1EB)       // Soft warm gallery bottom
+val AtelierForest = Color(0xFF0E4D45)      // Deep botanical forest-emerald
+val AtelierForestDeep = Color(0xFF093530)
+val AtelierBrass = Color(0xFF7F5B22)
+val AtelierTerracotta = Color(0xFFB85D43)
+val AtelierInk = Color(0xFF131B1E)
+
+// Backward-compatible semantic aliases (mapped to the new blended palette)
+val OpalMint = GeodeSeafoam
+val OpalLilac = GeodeGold
 val OpalSky = Color(0xFFA9CBFF)
 val OpalViolet = Color(0xFFB39AFF)
 val OpalLime = Color(0xFFD4FF9C)
-val OpalCyan = Color(0xFF9EF9FF)
-val OpalSolar = Color(0xFFEDFF4A)
-val OpalPeach = Color(0xFFFFD6AA)
-val OpalRose = Color(0xFFFF8C94)
+val OpalCyan = Color(0xFF8BEAD3)
+val OpalSolar = Color(0xFFF4E4C1)
+val OpalPeach = Color(0xFFF0C4A4)
+val OpalRose = GeodeCopper
 
-// Semantic status colors
 val FocusTeal: Color
-    @Composable get() = if (LocalIsDarkTheme.current) OpalMint else Color(0xFF0A8767)
+    @Composable get() = if (LocalIsDarkTheme.current) GeodeSeafoam else AtelierForest
 val FocusAmber: Color
-    @Composable get() = if (LocalIsDarkTheme.current) Color(0xFFFFD27D) else Color(0xFFC27803)
+    @Composable get() = if (LocalIsDarkTheme.current) GeodeGold else AtelierBrass
 val FocusCoral: Color
-    @Composable get() = if (LocalIsDarkTheme.current) OpalRose else Color(0xFFD93848)
+    @Composable get() = if (LocalIsDarkTheme.current) GeodeCopper else AtelierTerracotta
 
 val ClassicHairline: Color
-    @Composable get() = if (LocalIsDarkTheme.current) Color(0x18FFFFFF) else Color(0x14000000)
+    @Composable get() = if (LocalIsDarkTheme.current) Color(0x28E8C68E) else Color(0x16131B1E)
 
 @Composable
 fun classicCardBorder(): BorderStroke = BorderStroke(
     width = 1.dp,
     brush = if (LocalIsDarkTheme.current) {
-        Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x0DFFFFFF), Color(0x06FFFFFF)))
+        Brush.verticalGradient(listOf(Color(0x38F5E0B9), Color(0x16E8C68E), Color(0x08FFFFFF)))
     } else {
-        Brush.verticalGradient(listOf(Color(0x1F000000), Color(0x0E000000)))
+        Brush.verticalGradient(listOf(Color(0x1E131B1E), Color(0x0D131B1E)))
     }
 )
 
 @Composable
-fun opalHeroBrush(): Brush = Brush.linearGradient(listOf(OpalLilac, OpalMint))
+fun signatureBackdropBrush(): Brush = if (LocalIsDarkTheme.current) {
+    Brush.verticalGradient(listOf(GeodeDeep, GeodeMid, Color(0xFF091115), GeodeBasalt))
+} else {
+    Brush.verticalGradient(listOf(AtelierAlabaster, AtelierStone))
+}
 
 @Composable
-fun opalPrismBrush(): Brush = Brush.linearGradient(listOf(OpalSky, OpalViolet))
+fun signatureCardColor(): Color = if (LocalIsDarkTheme.current) {
+    Color(0xB811232C)
+} else {
+    Color(0xE8FFFFFF)
+}
 
 @Composable
-fun opalEnergyBrush(): Brush = Brush.linearGradient(listOf(OpalLime, OpalCyan))
+fun champagneGoldBrush(): Brush = Brush.linearGradient(
+    listOf(GeodeChampagne, Color(0xFFE8B86D), Color(0xFFDF9B7B))
+)
 
 @Composable
-fun opalWarnBrush(): Brush = Brush.linearGradient(listOf(OpalPeach, OpalRose))
+fun forestCtaBrush(): Brush = Brush.linearGradient(
+    listOf(AtelierForest, AtelierForestDeep)
+)
+
+@Composable
+fun opalHeroBrush(): Brush = Brush.linearGradient(listOf(GeodeSeafoam, GeodeGold, GeodeCopper))
+
+@Composable
+fun opalPrismBrush(): Brush = Brush.linearGradient(listOf(GeodeSeafoam, GeodeChampagne))
+
+@Composable
+fun opalEnergyBrush(): Brush = Brush.linearGradient(listOf(GeodeSeafoam, Color(0xFFA9CBFF)))
+
+@Composable
+fun opalWarnBrush(): Brush = Brush.linearGradient(listOf(GeodeGold, GeodeCopper))
 
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
-private val OpalLightColors = lightColorScheme(
-    primary = Color(0xFF0A0A0D),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEBEBF0),
-    onPrimaryContainer = Color(0xFF0A0A0D),
-    secondary = Color(0xFF0A8767),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE0F7F0),
-    onSecondaryContainer = Color(0xFF063A2C),
-    tertiary = Color(0xFF6B4EFF),
-    onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF0A0A0D),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0A0A0D),
-    surfaceVariant = Color(0xFFF2F2F6),
-    onSurfaceVariant = Color(0xFF6C6C73),
+private val SunlitAtelierLightColors = lightColorScheme(
+    primary = AtelierForest,
+    onPrimary = GeodeChampagne,
+    primaryContainer = Color(0xFFDCEBE7),
+    onPrimaryContainer = AtelierForestDeep,
+    secondary = AtelierBrass,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF4ECDE),
+    onSecondaryContainer = Color(0xFF3E2B0D),
+    tertiary = AtelierTerracotta,
+    onTertiary = Color.White,
+    background = AtelierStone,
+    onBackground = AtelierInk,
+    surface = AtelierStone,
+    onSurface = AtelierInk,
+    surfaceVariant = Color(0xFFEBE7DE),
+    onSurfaceVariant = Color(0xFF5A6366),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF5F5F8),
-    surfaceContainer = Color(0xFFEFEFF4),
-    surfaceContainerHigh = Color(0xFFE7E7EE),
-    surfaceContainerHighest = Color(0xFFDDDDE6),
-    outline = Color(0xFF9898A2),
-    outlineVariant = Color(0x1A000000),
-    error = Color(0xFFD93848),
-    errorContainer = Color(0xFFFFE5E8),
-    onErrorContainer = Color(0xFF5C0C16)
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFF3EFE8),
+    surfaceContainerHigh = Color(0xFFE9E4DA),
+    surfaceContainerHighest = Color(0xFFDFD9CD),
+    outline = Color(0xFF8C9496),
+    outlineVariant = Color(0x1A131B1E),
+    error = AtelierTerracotta,
+    errorContainer = Color(0xFFF8E5DF),
+    onErrorContainer = Color(0xFF5E2012)
 )
 
-private val OpalDarkColors = darkColorScheme(
-    primary = Color(0xFFFFFFFF),
-    onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF1F1F24),
-    onPrimaryContainer = Color(0xFFFFFFFF),
-    secondary = OpalMint,
-    onSecondary = Color(0xFF001A12),
-    secondaryContainer = Color(0xFF10241E),
-    onSecondaryContainer = OpalMint,
-    tertiary = OpalViolet,
-    onTertiary = Color(0xFF160E30),
-    background = Color(0xFF000000),        // Pure AMOLED black
-    onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF000000),
-    onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF17171B),
-    onSurfaceVariant = Color(0xFF9A9AA3),
-    surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF111114), // Elevated dark glass
-    surfaceContainer = Color(0xFF17171C),
-    surfaceContainerHigh = Color(0xFF1F1F26),
-    surfaceContainerHighest = Color(0xFF282832),
-    outline = Color(0xFF5C5C66),
-    outlineVariant = Color(0x18FFFFFF),    // Specular 1px hairline
-    error = OpalRose,
-    errorContainer = Color(0xFF2C1215),
-    onErrorContainer = Color(0xFFFFD6DA)
+private val MidnightGeodeDarkColors = darkColorScheme(
+    primary = GeodeGold,
+    onPrimary = Color(0xFF16110C),
+    primaryContainer = Color(0xFF28241C),
+    onPrimaryContainer = GeodeChampagne,
+    secondary = GeodeSeafoam,
+    onSecondary = Color(0xFF061E19),
+    secondaryContainer = Color(0xFF0E2B2A),
+    onSecondaryContainer = GeodeSeafoam,
+    tertiary = GeodeCopper,
+    onTertiary = Color(0xFF2A140F),
+    background = GeodeBasalt,
+    onBackground = Color(0xFFF5EFE6),
+    surface = GeodeDeep,
+    onSurface = Color(0xFFF5EFE6),
+    surfaceVariant = Color(0xFF152831),
+    onSurfaceVariant = Color(0xFFA7B4B8),
+    surfaceContainerLowest = GeodeBasalt,
+    surfaceContainerLow = Color(0xFF102028),
+    surfaceContainer = Color(0xFF142731),
+    surfaceContainerHigh = Color(0xFF1B313C),
+    surfaceContainerHighest = Color(0xFF243D49),
+    outline = Color(0xFF5E717A),
+    outlineVariant = Color(0x28E8C68E),
+    error = GeodeCopper,
+    errorContainer = Color(0xFF331C18),
+    onErrorContainer = Color(0xFFF7D4C9)
 )
 
-private val OpalTypography = Typography(
+private val SignatureTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontSize = 54.sp,
         lineHeight = 56.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-2.2).sp,
+        letterSpacing = (-2.0).sp,
         fontFeatureSettings = "tnum"
     ),
     displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 38.sp,
-        lineHeight = 42.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-1.4).sp,
+        fontFamily = FontFamily.Serif,
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = (-0.6).sp,
         fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
@@ -148,21 +189,21 @@ private val OpalTypography = Typography(
         fontSize = 30.sp,
         lineHeight = 34.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-1.1).sp
+        letterSpacing = (-1.0).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontSize = 21.sp,
         lineHeight = 26.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-0.4).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontSize = 18.sp,
         lineHeight = 23.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.4).sp,
+        letterSpacing = (-0.3).sp,
         fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
@@ -170,7 +211,7 @@ private val OpalTypography = Typography(
         fontSize = 15.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.15).sp
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -201,10 +242,10 @@ private val OpalTypography = Typography(
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontSize = 10.5.sp,
+        fontSize = 10.sp,
         lineHeight = 14.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.8.sp
     )
 )
 
@@ -225,14 +266,14 @@ fun FocusGuardTheme(
             val ctx = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
-        darkTheme -> OpalDarkColors
-        else -> OpalLightColors
+        darkTheme -> MidnightGeodeDarkColors
+        else -> SunlitAtelierLightColors
     }
 
     CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = OpalTypography,
+            typography = SignatureTypography,
             content = content
         )
     }

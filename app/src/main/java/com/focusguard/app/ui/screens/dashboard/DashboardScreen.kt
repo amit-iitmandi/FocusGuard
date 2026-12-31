@@ -157,17 +157,18 @@ fun DashboardScreen(
         }
         s.coerceAtLeast(if (summary.totalMillis <= goalMillis && hasPermission) 1 else 0)
     }
+    val isDark = com.focusguard.app.ui.theme.LocalIsDarkTheme.current
     val cardBorder = classicCardBorder()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 128.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Minimal Opal Top Bar
+        // Minimal Top Bar
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -176,7 +177,7 @@ fun DashboardScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
                     border = cardBorder
                 ) {
                     Row(
@@ -187,11 +188,11 @@ fun DashboardScreen(
                         Icon(
                             Icons.Outlined.LocalFireDepartment,
                             contentDescription = null,
-                            tint = OpalPeach,
+                            tint = if (isDark) com.focusguard.app.ui.theme.GeodeGold else com.focusguard.app.ui.theme.AtelierForest,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = if (streakDays > 0) "$streakDays day streak" else "Day 1",
+                            text = if (streakDays > 0) "$streakDays-day seal" else "Day 1",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -208,7 +209,7 @@ fun DashboardScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f))
                             .border(cardBorder, CircleShape)
                     ) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Refresh", modifier = Modifier.size(17.dp))
@@ -218,7 +219,7 @@ fun DashboardScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f))
                             .border(cardBorder, CircleShape)
                     ) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Settings", modifier = Modifier.size(17.dp))
@@ -233,16 +234,16 @@ fun DashboardScreen(
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, OpalViolet.copy(alpha = 0.45f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.Security, null, tint = OpalViolet, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Security, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Text("Grant Usage Access", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            "Needed to track your Focus Score and shield apps. On Android 13–16 sideloads: Open App Info → ⋮ → Allow restricted settings first.",
+                            "Needed to track your Clarity Score and seal apps. On Android 13–16 sideloads: Open App Info → ⋮ → Allow restricted settings first.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -280,7 +281,7 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Enable instant blocking", style = MaterialTheme.typography.titleMedium)
+                            Text("Enable instant sealing", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Allow display over apps for full-screen shields.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -302,114 +303,129 @@ fun DashboardScreen(
             }
         }
 
-        // LIVING FOCUS GEM HERO STAGE (Opal's centerpiece retention loop!)
+        // SIGNATURE BLENDED HERO STAGE (Midnight Geode / Sunlit Atelier)
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = tier.primary.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, tier.primary.copy(alpha = 0.35f))
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f))
                 ) {
                     Text(
-                        text = "${tier.name.uppercase()} TIER",
+                        text = if (isDark) "MIDNIGHT GEODE · ${tier.name.uppercase()}" else "SUNLIT ATELIER · ${tier.name.uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = tier.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        color = if (isDark) com.focusguard.app.ui.theme.GeodeChampagne else com.focusguard.app.ui.theme.AtelierForest,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
                 FocusGem(
                     score = focusScore,
-                    size = 208.dp,
-                    pulseActive = true
+                    size = 212.dp,
+                    pulseActive = true,
+                    showOrbitals = true,
+                    showBeam = isDark
                 )
                 Text(
                     text = "$focusScore",
                     style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = if (isDark) com.focusguard.app.ui.theme.GeodeChampagne else com.focusguard.app.ui.theme.AtelierInk
                 )
-                Text(
-                    text = "Focus Score",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = if (reclaimedMillis > 0L) {
-                        "You reclaimed ${BlockingRules.formatDuration(reclaimedMillis)} today"
+                        "Clarity Score · ${BlockingRules.formatDuration(reclaimedMillis)} reclaimed"
                     } else {
-                        "Over your ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)} daily target"
+                        "Clarity Score · Over ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)} target"
                     },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (reclaimedMillis > 0L) FocusTeal else FocusCoral,
                     textAlign = TextAlign.Center
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (isDark) "\"Stillness shapes stone.\"" else "\"Clear space ahead.\"",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onGoToFocus,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
-                    modifier = Modifier.height(52.dp)
+                Box(
+                    modifier = Modifier
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (isDark) com.focusguard.app.ui.theme.champagneGoldBrush()
+                            else com.focusguard.app.ui.theme.forestCtaBrush()
+                        )
+                        .clickable(onClick = onGoToFocus)
+                        .padding(horizontal = 28.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (activeSession != null) "Open live session" else "Start Focus Session",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Bolt,
+                            contentDescription = null,
+                            tint = if (isDark) Color(0xFF16110C) else com.focusguard.app.ui.theme.GeodeChampagne,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (activeSession != null) "Return to The Forge" else "Forge Focus Session",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDark) Color(0xFF16110C) else com.focusguard.app.ui.theme.GeodeChampagne
+                        )
+                    }
                 }
             }
         }
 
-        // 2x2 High-Contrast Bento Metric Grid
+        // 2x2 Smoked Sea-Glass / Alabaster Bento Metric Grid
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BentoMetric(
                         label = "SCREEN TIME",
                         value = BlockingRules.formatDuration(summary.totalMillis),
-                        sub = "Goal ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)}",
+                        sub = "Target ${BlockingRules.formatDurationMinutes(prefs.dailyGoalMinutes)}",
                         accent = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     BentoMetric(
-                        label = "SHIELDS FIRED",
+                        label = "SEALS HELD",
                         value = "$blockedToday",
-                        sub = "${summary.totalLaunches} app opens",
-                        accent = if (blockedToday > 0) OpalRose else MaterialTheme.colorScheme.onSurface,
+                        sub = "${summary.totalLaunches} app checks",
+                        accent = FocusCoral,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BentoMetric(
-                        label = "EARNED BANK",
+                        label = "EARNED TIME",
                         value = "+${prefs.earnedMinutesBalance}m",
-                        sub = if (prefs.focusRewardEnabled) "Skip a puzzle" else "Rewards off",
-                        accent = OpalMint,
+                        sub = if (prefs.focusRewardEnabled) "In your vault" else "Rewards off",
+                        accent = FocusTeal,
                         modifier = Modifier.weight(1f)
                     )
                     BentoMetric(
                         label = "DEEP WORK (7D)",
                         value = if (weeklyFocusMins > 0) BlockingRules.formatDurationMinutes(weeklyFocusMins) else "0m",
-                        sub = "${limits.count { it.isEnabled }} rules active",
-                        accent = OpalSky,
+                        sub = "${limits.count { it.isEnabled }} rituals active",
+                        accent = if (isDark) com.focusguard.app.ui.theme.GeodeChampagne else com.focusguard.app.ui.theme.AtelierBrass,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        // 3D Gem Milestones Trophy Case (retention loop!)
+        // 3D Crystal Vault Shelf (retention loop!)
         item {
             data class GemMilestone(
                 val title: String,
@@ -418,10 +434,10 @@ fun DashboardScreen(
                 val unlocked: Boolean
             )
             val milestones = listOf(
-                GemMilestone("First Focus", "1 sprint", R.drawable.gem_emerald_jade, weeklyFocusMins > 0 || todayFocusMins > 0),
-                GemMilestone("3-Day Flow", "3d streak", R.drawable.gem_amethyst_sapphire, streakDays >= 3),
-                GemMilestone("7-Day Shield", "7d streak", R.drawable.gem_rose_solar, streakDays >= 7),
-                GemMilestone("Prism Opal", "Score 85+", R.drawable.gem_prism_opal, focusScore >= 85)
+                GemMilestone("First Spark", "1 sprint", R.drawable.gem_emerald_jade, weeklyFocusMins > 0 || todayFocusMins > 0),
+                GemMilestone("3-Day Flow", "3d seal", R.drawable.gem_amethyst_sapphire, streakDays >= 3),
+                GemMilestone("Prism Opal", "Score 85+", R.drawable.gem_prism_opal, focusScore >= 85),
+                GemMilestone("Solar Seal", "7d seal", R.drawable.gem_rose_solar, streakDays >= 7)
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -429,11 +445,11 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Gem Collection", style = MaterialTheme.typography.titleMedium)
+                    Text("Crystal Vault", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "${milestones.count { it.unlocked }} / ${milestones.size} unlocked",
+                        "${milestones.count { it.unlocked }} / ${milestones.size} artifacts",
                         style = MaterialTheme.typography.labelSmall,
-                        color = OpalLilac
+                        color = if (isDark) com.focusguard.app.ui.theme.GeodeGold else com.focusguard.app.ui.theme.AtelierForest
                     )
                 }
                 LazyRow(

@@ -152,7 +152,7 @@ fun LimitsScreen(
     val cardBorder = classicCardBorder()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         floatingActionButton = {
             if (sectionTab == 1) {
                 FloatingActionButton(

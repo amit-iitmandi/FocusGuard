@@ -78,10 +78,10 @@ private data class NavTab(
 )
 
 private val bottomTabs = listOf(
-    NavTab("dashboard", "Home", Icons.Outlined.Home, Icons.Rounded.Home),
+    NavTab("dashboard", "Sanctum", Icons.Outlined.Home, Icons.Rounded.Home),
     NavTab("limits", "Blocks", Icons.Outlined.Shield, Icons.Rounded.Shield),
-    NavTab("schedules", "Rules", Icons.Outlined.Schedule, Icons.Rounded.Schedule),
-    NavTab("focus", "Focus", Icons.Outlined.Bolt, Icons.Rounded.Bolt)
+    NavTab("schedules", "Rituals", Icons.Outlined.Schedule, Icons.Rounded.Schedule),
+    NavTab("focus", "Forge", Icons.Outlined.Bolt, Icons.Rounded.Bolt)
 )
 
 class MainActivity : ComponentActivity() {
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
+                        .background(com.focusguard.app.ui.theme.signatureBackdropBrush())
                 ) {
                     Scaffold(
                         containerColor = Color.Transparent,
@@ -220,14 +220,14 @@ class MainActivity : ComponentActivity() {
                                     val secs = (remMs / 1000L) % 60L
                                     Surface(
                                         shape = RoundedCornerShape(20.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
-                                        border = BorderStroke(1.dp, OpalMint.copy(alpha = 0.35f)),
+                                        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f)),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { navigateToTab("focus") }
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
@@ -235,20 +235,19 @@ class MainActivity : ComponentActivity() {
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(9.dp)
-                                                        .clip(CircleShape)
-                                                        .background(OpalMint)
+                                                androidx.compose.foundation.Image(
+                                                    painter = androidx.compose.ui.res.painterResource(R.drawable.gem_amethyst_sapphire),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(30.dp)
                                                 )
                                                 Column {
                                                     Text(
-                                                        text = session.label,
+                                                        text = "${session.label} · Forging",
                                                         style = MaterialTheme.typography.titleMedium,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
                                                     Text(
-                                                        text = "${session.packages.size} apps shielded",
+                                                        text = "${session.packages.size} apps sealed",
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -257,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                             Text(
                                                 text = "%02d:%02d".format(mins, secs),
                                                 style = MaterialTheme.typography.titleLarge,
-                                                color = OpalMint
+                                                color = MaterialTheme.colorScheme.primary
                                             )
                                         }
                                     }

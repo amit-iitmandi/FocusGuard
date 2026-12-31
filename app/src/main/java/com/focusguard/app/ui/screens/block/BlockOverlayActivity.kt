@@ -190,9 +190,14 @@ private fun BlockScreen(
         )
     }
 
-    Surface(
-        color = androidx.compose.ui.graphics.Color.Black,
-        modifier = Modifier.fillMaxSize()
+    val isDark = com.focusguard.app.ui.theme.LocalIsDarkTheme.current
+    val ctaBrush = if (isDark) com.focusguard.app.ui.theme.champagneGoldBrush() else com.focusguard.app.ui.theme.forestCtaBrush()
+    val ctaTextColor = if (isDark) androidx.compose.ui.graphics.Color(0xFF16110C) else com.focusguard.app.ui.theme.GeodeChampagne
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(com.focusguard.app.ui.theme.signatureBackdropBrush())
     ) {
         Column(
             modifier = Modifier
@@ -206,26 +211,28 @@ private fun BlockScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 com.focusguard.app.ui.components.FocusGem(
                     score = 92,
-                    size = 152.dp,
-                    pulseActive = true
+                    size = 188.dp,
+                    pulseActive = true,
+                    showOrbitals = true,
+                    showBeam = isDark
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = com.focusguard.app.ui.theme.OpalMint.copy(alpha = 0.14f)
+                    color = com.focusguard.app.ui.theme.FocusTeal.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = reasonTitle.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = com.focusguard.app.ui.theme.OpalMint,
+                        color = com.focusguard.app.ui.theme.FocusTeal,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Past you\nwas right.",
+                    text = "Hold the beam.",
                     style = MaterialTheme.typography.displaySmall,
-                    color = androidx.compose.ui.graphics.Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -233,7 +240,7 @@ private fun BlockScreen(
                     Text(
                         text = "$appLabel is shielded · $ruleLabel",
                         style = MaterialTheme.typography.titleMedium,
-                        color = com.focusguard.app.ui.theme.OpalLilac,
+                        color = com.focusguard.app.ui.theme.FocusAmber,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -261,24 +268,34 @@ private fun BlockScreen(
                 Button(
                     onClick = onGoHome,
                     shape = RoundedCornerShape(999.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = androidx.compose.ui.graphics.Color.White,
-                        contentColor = androidx.compose.ui.graphics.Color.Black
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        contentColor = ctaTextColor
                     )
                 ) {
-                    Text("Leave $appLabel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(ctaBrush, RoundedCornerShape(999.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Return to your day", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ctaTextColor)
+                    }
                 }
 
                 if (canSnooze && earnedMinutesAvailable >= 5) {
                     OutlinedButton(
                         onClick = onSpendEarnedTime,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, com.focusguard.app.ui.theme.FocusTeal.copy(alpha = 0.4f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = com.focusguard.app.ui.theme.FocusTeal),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Spend 5m from Earned Bank (${earnedMinutesAvailable}m left)")
+                        Text("Spend 5m from Earned Vault (${earnedMinutesAvailable}m left)")
                     }
                 }
 
@@ -286,10 +303,12 @@ private fun BlockScreen(
                     if (challengeType != ChallengeType.NONE) {
                         OutlinedButton(
                             onClick = { showPuzzle = true },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, com.focusguard.app.ui.theme.FocusCoral.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = com.focusguard.app.ui.theme.FocusCoral),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Solve Lv.$challengeDifficulty puzzle for +5 minutes")
+                            Text("Break seal · Lv.$challengeDifficulty puzzle")
                         }
                     } else if (!countdownRunning) {
                         TextButton(onClick = {
