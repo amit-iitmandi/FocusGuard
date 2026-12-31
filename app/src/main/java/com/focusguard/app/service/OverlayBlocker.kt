@@ -156,11 +156,19 @@ class OverlayBlocker(private val context: Context) {
                     }
                 }
 
-                card.addView(eyebrow, lpWrap(bottom = dp(14)))
+                val gemView = android.widget.ImageView(context).apply {
+                    setImageResource(com.focusguard.app.R.drawable.gem_prism_opal)
+                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                }
+
+                card.addView(gemView, LinearLayout.LayoutParams(dp(116), dp(116)).apply {
+                    bottomMargin = dp(8)
+                })
+                card.addView(eyebrow, lpWrap(bottom = dp(10)))
                 card.addView(title, lpMatch(bottom = dp(8)))
                 card.addView(ruleText, lpMatch(bottom = dp(6)))
-                card.addView(detailText, lpMatch(bottom = dp(18)))
-                card.addView(calmNote, lpMatch(bottom = dp(26)))
+                card.addView(detailText, lpMatch(bottom = dp(16)))
+                card.addView(calmNote, lpMatch(bottom = dp(24)))
                 card.addView(goHomeBtn, lpMatch(bottom = dp(10)))
 
                 if (canSnooze && earnedMinutesAvailable >= 5 && onSpendEarnedTime != null) {

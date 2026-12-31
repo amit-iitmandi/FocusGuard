@@ -23,15 +23,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.ArrowForward
+import com.focusguard.app.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -319,10 +322,10 @@ fun DashboardScreen(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 FocusGem(
                     score = focusScore,
-                    size = 156.dp,
+                    size = 208.dp,
                     pulseActive = true
                 )
                 Text(
@@ -402,6 +405,73 @@ fun DashboardScreen(
                         accent = OpalSky,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+        }
+
+        // 3D Gem Milestones Trophy Case (retention loop!)
+        item {
+            data class GemMilestone(
+                val title: String,
+                val req: String,
+                val drawable: Int,
+                val unlocked: Boolean
+            )
+            val milestones = listOf(
+                GemMilestone("First Focus", "1 sprint", R.drawable.gem_emerald_jade, weeklyFocusMins > 0 || todayFocusMins > 0),
+                GemMilestone("3-Day Flow", "3d streak", R.drawable.gem_amethyst_sapphire, streakDays >= 3),
+                GemMilestone("7-Day Shield", "7d streak", R.drawable.gem_rose_solar, streakDays >= 7),
+                GemMilestone("Prism Opal", "Score 85+", R.drawable.gem_prism_opal, focusScore >= 85)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Gem Collection", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${milestones.count { it.unlocked }} / ${milestones.size} unlocked",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OpalLilac
+                    )
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(milestones) { m ->
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = if (m.unlocked) Color(0xFF0A0A0D) else MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = cardBorder,
+                            modifier = Modifier.width(108.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                FocusGem(
+                                    score = focusScore,
+                                    size = 64.dp,
+                                    pulseActive = false,
+                                    overrideDrawable = m.drawable,
+                                    locked = !m.unlocked
+                                )
+                                Text(
+                                    text = m.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (m.unlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = if (m.unlocked) "Unlocked" else m.req,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (m.unlocked) FocusTeal else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -598,7 +668,7 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text("Manage", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Icon(Icons.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                         }
                     }
 

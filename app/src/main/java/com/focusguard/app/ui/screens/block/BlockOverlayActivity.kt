@@ -191,7 +191,7 @@ private fun BlockScreen(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = androidx.compose.ui.graphics.Color.Black,
         modifier = Modifier.fillMaxSize()
     ) {
         Column(
@@ -204,63 +204,51 @@ private fun BlockScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(84.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (packageName.isNotBlank()) {
-                        AppIconImage(packageName, usageTracker, size = 50.dp)
-                    } else {
-                        Icon(
-                            Icons.Outlined.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(22.dp))
+                com.focusguard.app.ui.components.FocusGem(
+                    score = 92,
+                    size = 152.dp,
+                    pulseActive = true
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(100.dp),
-                    color = MaterialTheme.colorScheme.errorContainer
+                    shape = RoundedCornerShape(999.dp),
+                    color = com.focusguard.app.ui.theme.OpalMint.copy(alpha = 0.14f)
                 ) {
                     Text(
-                        text = reasonTitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        text = reasonTitle.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = com.focusguard.app.ui.theme.OpalMint,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "$appLabel is paused",
-                    style = MaterialTheme.typography.headlineLarge,
+                    text = "Past you\nwas right.",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = androidx.compose.ui.graphics.Color.White,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 if (ruleLabel.isNotBlank()) {
                     Text(
-                        text = ruleLabel,
+                        text = "$appLabel is shielded · $ruleLabel",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = com.focusguard.app.ui.theme.OpalLilac,
                         textAlign = TextAlign.Center
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = detail,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Take a deep breath. You set this boundary to protect your time.",
+                    text = "Take one breath. Your future self will thank you for closing this app.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
                 )
             }
@@ -272,13 +260,16 @@ private fun BlockScreen(
             ) {
                 Button(
                     onClick = onGoHome,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.White,
+                        contentColor = androidx.compose.ui.graphics.Color.Black
+                    )
                 ) {
-                    Text("Go back home", style = MaterialTheme.typography.titleMedium)
+                    Text("Leave $appLabel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
 
                 if (canSnooze && earnedMinutesAvailable >= 5) {

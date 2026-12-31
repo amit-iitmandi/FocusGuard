@@ -45,7 +45,14 @@ val ClassicHairline: Color
     @Composable get() = if (LocalIsDarkTheme.current) Color(0x18FFFFFF) else Color(0x14000000)
 
 @Composable
-fun classicCardBorder(): BorderStroke = BorderStroke(1.dp, ClassicHairline)
+fun classicCardBorder(): BorderStroke = BorderStroke(
+    width = 1.dp,
+    brush = if (LocalIsDarkTheme.current) {
+        Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x0DFFFFFF), Color(0x06FFFFFF)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0x1F000000), Color(0x0E000000)))
+    }
+)
 
 @Composable
 fun opalHeroBrush(): Brush = Brush.linearGradient(listOf(OpalLilac, OpalMint))
