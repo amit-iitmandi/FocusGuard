@@ -70,7 +70,7 @@ class OverlayBlocker(private val context: Context) {
             val root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#FA121311"))
+                setBackgroundColor(Color.parseColor("#FC000000"))
                 setPadding(dp(24), dp(40), dp(24), dp(40))
                 isClickable = true
                 isFocusable = true
@@ -79,11 +79,11 @@ class OverlayBlocker(private val context: Context) {
             fun buildCard(): LinearLayout = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(26), dp(32), dp(26), dp(28))
+                setPadding(dp(26), dp(34), dp(26), dp(28))
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(18).toFloat()
-                    setColor(Color.parseColor("#191B18"))
-                    setStroke(dp(1), Color.parseColor("#353932"))
+                    cornerRadius = dp(28).toFloat()
+                    setColor(Color.parseColor("#111115"))
+                    setStroke(dp(1), Color.parseColor("#24FFFFFF"))
                 }
             }
 
@@ -95,62 +95,57 @@ class OverlayBlocker(private val context: Context) {
                 val card = buildCard()
 
                 val eyebrow = TextView(context).apply {
-                    text = "FOCUSGUARD  ·  ${reasonTitle.uppercase()}"
-                    setTextColor(Color.parseColor("#C9A96E"))
-                    textSize = 10.5f
+                    text = reasonTitle.uppercase()
+                    setTextColor(Color.parseColor("#8CFFDD"))
+                    textSize = 11f
                     letterSpacing = 0.14f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                 }
 
-                val hairlineTop = View(context).apply {
-                    setBackgroundColor(Color.parseColor("#2E322C"))
-                }
-
                 val title = TextView(context).apply {
-                    text = "$appLabel is paused"
-                    setTextColor(Color.parseColor("#ECE8DF"))
-                    textSize = 28f
-                    typeface = Typeface.SERIF
+                    text = "Past you was right."
+                    setTextColor(Color.parseColor("#FFFFFF"))
+                    textSize = 30f
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    letterSpacing = -0.03f
                     gravity = Gravity.CENTER
                 }
 
                 val ruleText = TextView(context).apply {
-                    text = ruleLabel
-                    setTextColor(Color.parseColor("#79B7A2"))
-                    textSize = 14.5f
+                    text = "$appLabel is shielded · $ruleLabel"
+                    setTextColor(Color.parseColor("#E2C9FF"))
+                    textSize = 14f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
-                    visibility = if (ruleLabel.isNotBlank()) View.VISIBLE else View.GONE
                 }
 
                 val detailText = TextView(context).apply {
                     text = detail
-                    setTextColor(Color.parseColor("#B5B1A7"))
-                    textSize = 14f
+                    setTextColor(Color.parseColor("#9A9AA3"))
+                    textSize = 13.5f
                     gravity = Gravity.CENTER
                 }
 
                 val calmNote = TextView(context).apply {
                     text = quoteMessage?.takeIf { it.isNotBlank() }
-                        ?: "Take a quiet breath. You set this boundary to protect your attention."
-                    setTextColor(Color.parseColor("#9B978C"))
-                    textSize = 13f
-                    typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                        ?: "Take one breath. You chose to protect your attention right now."
+                    setTextColor(Color.parseColor("#BCBBC0"))
+                    textSize = 13.5f
                     gravity = Gravity.CENTER
                 }
 
                 val goHomeBtn = Button(context).apply {
-                    text = "Return home"
+                    text = "Leave $appLabel"
                     isAllCaps = false
-                    setTextColor(Color.parseColor("#1B160B"))
-                    textSize = 15f
+                    setTextColor(Color.parseColor("#000000"))
+                    textSize = 15.5f
                     typeface = Typeface.DEFAULT_BOLD
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(10).toFloat()
-                        setColor(Color.parseColor("#ECE8DF"))
+                        cornerRadius = dp(999).toFloat()
+                        setColor(Color.parseColor("#FFFFFF"))
                     }
-                    setPadding(dp(24), dp(14), dp(24), dp(14))
+                    setPadding(dp(24), dp(15), dp(24), dp(15))
                     setOnClickListener {
                         dismissInternal()
                         val home = Intent(Intent.ACTION_MAIN).apply {
@@ -161,27 +156,26 @@ class OverlayBlocker(private val context: Context) {
                     }
                 }
 
-                card.addView(eyebrow, lpWrap(bottom = dp(16)))
-                card.addView(hairlineTop, LinearLayout.LayoutParams(dp(48), dp(1)).apply { bottomMargin = dp(20) })
+                card.addView(eyebrow, lpWrap(bottom = dp(14)))
                 card.addView(title, lpMatch(bottom = dp(8)))
                 card.addView(ruleText, lpMatch(bottom = dp(6)))
-                card.addView(detailText, lpMatch(bottom = dp(20)))
-                card.addView(calmNote, lpMatch(bottom = dp(24)))
+                card.addView(detailText, lpMatch(bottom = dp(18)))
+                card.addView(calmNote, lpMatch(bottom = dp(26)))
                 card.addView(goHomeBtn, lpMatch(bottom = dp(10)))
 
                 if (canSnooze && earnedMinutesAvailable >= 5 && onSpendEarnedTime != null) {
                     val spendBtn = Button(context).apply {
-                        text = "Spend 5m from Earned Bank (${earnedMinutesAvailable}m left)"
+                        text = "Spend 5m Earned (${earnedMinutesAvailable}m left)"
                         isAllCaps = false
-                        setTextColor(Color.parseColor("#79B7A2"))
+                        setTextColor(Color.parseColor("#8CFFDD"))
                         textSize = 13.5f
                         typeface = Typeface.DEFAULT_BOLD
                         background = GradientDrawable().apply {
-                            cornerRadius = dp(10).toFloat()
-                            setColor(Color.parseColor("#1E2C27"))
-                            setStroke(dp(1), Color.parseColor("#4D79B7A2"))
+                            cornerRadius = dp(999).toFloat()
+                            setColor(Color.parseColor("#11241E"))
+                            setStroke(dp(1), Color.parseColor("#4D8CFFDD"))
                         }
-                        setPadding(dp(20), dp(12), dp(20), dp(12))
+                        setPadding(dp(20), dp(13), dp(20), dp(13))
                         setOnClickListener {
                             dismissInternal()
                             onSpendEarnedTime(packageName)
@@ -198,14 +192,14 @@ class OverlayBlocker(private val context: Context) {
                             "Solve Lv.${challengeDifficulty.coerceIn(1, 3)} puzzle for $unlockLabel"
                         }
                         isAllCaps = false
-                        setTextColor(Color.parseColor("#C9A96E"))
+                        setTextColor(Color.parseColor("#E2C9FF"))
                         textSize = 13.5f
                         background = GradientDrawable().apply {
-                            cornerRadius = dp(10).toFloat()
-                            setColor(Color.TRANSPARENT)
-                            setStroke(dp(1), Color.parseColor("#4DC9A96E"))
+                            cornerRadius = dp(999).toFloat()
+                            setColor(Color.parseColor("#1C1A24"))
+                            setStroke(dp(1), Color.parseColor("#33E2C9FF"))
                         }
-                        setPadding(dp(20), dp(12), dp(20), dp(12))
+                        setPadding(dp(20), dp(13), dp(20), dp(13))
                     }
                     var started = false
                     var remaining = cooldownSeconds
@@ -242,10 +236,10 @@ class OverlayBlocker(private val context: Context) {
                     card.addView(snoozeBtn, lpMatch())
                 } else if (strictMode) {
                     val strictNote = TextView(context).apply {
-                        text = "STRICT MODE · NO EARLY UNLOCK"
-                        setTextColor(Color.parseColor("#8D8A81"))
+                        text = "DEEP LOCK · NO EARLY EXIT"
+                        setTextColor(Color.parseColor("#6E6E76"))
                         textSize = 10.5f
-                        letterSpacing = 0.1f
+                        letterSpacing = 0.12f
                         gravity = Gravity.CENTER
                     }
                     card.addView(strictNote)
@@ -262,7 +256,7 @@ class OverlayBlocker(private val context: Context) {
 
                 val eyebrow = TextView(context).apply {
                     text = "MINDFUL CHECK  ·  LEVEL $safeLevel  ·  ${unlockLabel.uppercase()}"
-                    setTextColor(Color.parseColor("#C9A96E"))
+                    setTextColor(Color.parseColor("#E2C9FF"))
                     textSize = 10.5f
                     letterSpacing = 0.14f
                     typeface = Typeface.DEFAULT_BOLD
@@ -271,9 +265,10 @@ class OverlayBlocker(private val context: Context) {
 
                 val title = TextView(context).apply {
                     text = challenge.promptTitle
-                    setTextColor(Color.parseColor("#ECE8DF"))
-                    textSize = 22f
-                    typeface = Typeface.SERIF
+                    setTextColor(Color.parseColor("#FFFFFF"))
+                    textSize = 23f
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                    letterSpacing = -0.02f
                     gravity = Gravity.CENTER
                 }
 
@@ -283,13 +278,13 @@ class OverlayBlocker(private val context: Context) {
                     } else {
                         challenge.promptSubtitle
                     }
-                    setTextColor(Color.parseColor("#9B978C"))
+                    setTextColor(Color.parseColor("#9A9AA3"))
                     textSize = 13f
                     gravity = Gravity.CENTER
                 }
 
                 val errorText = TextView(context).apply {
-                    setTextColor(Color.parseColor("#E07A6B"))
+                    setTextColor(Color.parseColor("#FF8C94"))
                     textSize = 12.5f
                     gravity = Gravity.CENTER
                     visibility = View.GONE
@@ -303,32 +298,32 @@ class OverlayBlocker(private val context: Context) {
                     is UnlockChallenge.MathChallenge -> {
                         val prompt = TextView(context).apply {
                             text = "${challenge.expression} = ?"
-                            setTextColor(Color.parseColor("#ECE8DF"))
-                            textSize = 26f
-                            typeface = Typeface.SERIF
+                            setTextColor(Color.parseColor("#FFFFFF"))
+                            textSize = 28f
+                            typeface = Typeface.create("sans-serif", Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding(dp(16), dp(14), dp(16), dp(14))
+                            setPadding(dp(16), dp(16), dp(16), dp(16))
                             background = GradientDrawable().apply {
-                                cornerRadius = dp(12).toFloat()
-                                setColor(Color.parseColor("#232622"))
-                                setStroke(dp(1), Color.parseColor("#353932"))
+                                cornerRadius = dp(18).toFloat()
+                                setColor(Color.parseColor("#18181F"))
+                                setStroke(dp(1), Color.parseColor("#24FFFFFF"))
                             }
                         }
                         val input = EditText(context).apply {
                             hint = "Enter answer"
-                            setHintTextColor(Color.parseColor("#7D7B73"))
-                            setTextColor(Color.parseColor("#ECE8DF"))
+                            setHintTextColor(Color.parseColor("#6E6E78"))
+                            setTextColor(Color.parseColor("#FFFFFF"))
                             textSize = 18f
                             gravity = Gravity.CENTER
                             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
-                            setPadding(dp(16), dp(12), dp(16), dp(12))
+                            setPadding(dp(16), dp(13), dp(16), dp(13))
                             background = GradientDrawable().apply {
-                                cornerRadius = dp(10).toFloat()
-                                setColor(Color.parseColor("#121311"))
-                                setStroke(dp(1), Color.parseColor("#4C4F47"))
+                                cornerRadius = dp(999).toFloat()
+                                setColor(Color.parseColor("#0A0A0D"))
+                                setStroke(dp(1), Color.parseColor("#33FFFFFF"))
                             }
                         }
-                        val verifyBtn = primaryOverlayBtn("Unlock +5 minutes", dp) {
+                        val verifyBtn = primaryOverlayBtn("Unlock $unlockLabel", dp) {
                             if (UnlockChallenges.verifyMath(challenge, input.text.toString())) {
                                 dismissInternal()
                                 onGrantFiveMinutes(packageName)
@@ -346,30 +341,30 @@ class OverlayBlocker(private val context: Context) {
                     is UnlockChallenge.TypingChallenge -> {
                         val phraseView = TextView(context).apply {
                             text = "\"${challenge.phrase}\""
-                            setTextColor(Color.parseColor("#ECE8DF"))
+                            setTextColor(Color.parseColor("#FFFFFF"))
                             textSize = 15.5f
-                            typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
                             gravity = Gravity.CENTER
-                            setPadding(dp(14), dp(14), dp(14), dp(14))
+                            setPadding(dp(16), dp(16), dp(16), dp(16))
                             background = GradientDrawable().apply {
-                                cornerRadius = dp(12).toFloat()
-                                setColor(Color.parseColor("#232622"))
-                                setStroke(dp(1), Color.parseColor("#353932"))
+                                cornerRadius = dp(18).toFloat()
+                                setColor(Color.parseColor("#18181F"))
+                                setStroke(dp(1), Color.parseColor("#24FFFFFF"))
                             }
                         }
                         val input = EditText(context).apply {
                             hint = "Type the phrase above"
-                            setHintTextColor(Color.parseColor("#7D7B73"))
-                            setTextColor(Color.parseColor("#ECE8DF"))
+                            setHintTextColor(Color.parseColor("#6E6E78"))
+                            setTextColor(Color.parseColor("#FFFFFF"))
                             textSize = 14.5f
-                            setPadding(dp(14), dp(12), dp(14), dp(12))
+                            setPadding(dp(16), dp(13), dp(16), dp(13))
                             background = GradientDrawable().apply {
-                                cornerRadius = dp(10).toFloat()
-                                setColor(Color.parseColor("#121311"))
-                                setStroke(dp(1), Color.parseColor("#4C4F47"))
+                                cornerRadius = dp(16).toFloat()
+                                setColor(Color.parseColor("#0A0A0D"))
+                                setStroke(dp(1), Color.parseColor("#33FFFFFF"))
                             }
                         }
-                        val verifyBtn = primaryOverlayBtn("Confirm & unlock +5 min", dp) {
+                        val verifyBtn = primaryOverlayBtn("Confirm & unlock $unlockLabel", dp) {
                             if (UnlockChallenges.verifyTyping(challenge, input.text.toString())) {
                                 dismissInternal()
                                 onGrantFiveMinutes(packageName)
@@ -389,7 +384,7 @@ class OverlayBlocker(private val context: Context) {
                         val buttons = mutableListOf<Button>()
                         val progressText = TextView(context).apply {
                             text = "0 / ${challenge.sorted.size} tapped"
-                            setTextColor(Color.parseColor("#C9A96E"))
+                            setTextColor(Color.parseColor("#8CFFDD"))
                             textSize = 12f
                             gravity = Gravity.CENTER
                         }
@@ -404,22 +399,22 @@ class OverlayBlocker(private val context: Context) {
                                 val tile = Button(context).apply {
                                     text = "$num"
                                     textSize = 18f
-                                    typeface = Typeface.SERIF
-                                    setTextColor(Color.parseColor("#ECE8DF"))
+                                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                                    setTextColor(Color.parseColor("#FFFFFF"))
                                     background = GradientDrawable().apply {
-                                        cornerRadius = dp(10).toFloat()
-                                        setColor(Color.parseColor("#232622"))
-                                        setStroke(dp(1), Color.parseColor("#40443D"))
+                                        cornerRadius = dp(14).toFloat()
+                                        setColor(Color.parseColor("#1B1B22"))
+                                        setStroke(dp(1), Color.parseColor("#26FFFFFF"))
                                     }
                                     setOnClickListener { btn ->
                                         if (UnlockChallenges.isSequenceTapCorrect(challenge, nextIdx, num)) {
                                             nextIdx++
                                             btn.isEnabled = false
                                             btn.background = GradientDrawable().apply {
-                                                cornerRadius = dp(10).toFloat()
-                                                setColor(Color.parseColor("#C9A96E"))
+                                                cornerRadius = dp(14).toFloat()
+                                                setColor(Color.parseColor("#8CFFDD"))
                                             }
-                                            (btn as Button).setTextColor(Color.parseColor("#1B160B"))
+                                            (btn as Button).setTextColor(Color.parseColor("#000000"))
                                             progressText.text = "$nextIdx / ${challenge.sorted.size} tapped"
                                             errorText.visibility = View.GONE
                                             if (nextIdx == challenge.sorted.size) {
@@ -430,11 +425,11 @@ class OverlayBlocker(private val context: Context) {
                                             nextIdx = 0
                                             buttons.forEach { b ->
                                                 b.isEnabled = true
-                                                b.setTextColor(Color.parseColor("#ECE8DF"))
+                                                b.setTextColor(Color.parseColor("#FFFFFF"))
                                                 b.background = GradientDrawable().apply {
-                                                    cornerRadius = dp(10).toFloat()
-                                                    setColor(Color.parseColor("#232622"))
-                                                    setStroke(dp(1), Color.parseColor("#40443D"))
+                                                    cornerRadius = dp(14).toFloat()
+                                                    setColor(Color.parseColor("#1B1B22"))
+                                                    setStroke(dp(1), Color.parseColor("#26FFFFFF"))
                                                 }
                                             }
                                             progressText.text = "0 / ${challenge.sorted.size} tapped"
@@ -455,12 +450,12 @@ class OverlayBlocker(private val context: Context) {
                 }
 
                 val cancelBtn = Button(context).apply {
-                    text = "Back — keep app paused"
+                    text = "Back — keep app shielded"
                     isAllCaps = false
-                    setTextColor(Color.parseColor("#A19E95"))
+                    setTextColor(Color.parseColor("#9A9AA3"))
                     textSize = 13f
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(10).toFloat()
+                        cornerRadius = dp(999).toFloat()
                         setColor(Color.TRANSPARENT)
                     }
                     setOnClickListener { showMainCard() }
@@ -468,10 +463,10 @@ class OverlayBlocker(private val context: Context) {
                 val swapBtn = Button(context).apply {
                     text = "Try a different puzzle"
                     isAllCaps = false
-                    setTextColor(Color.parseColor("#79B7A2"))
+                    setTextColor(Color.parseColor("#8CFFDD"))
                     textSize = 12.5f
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(10).toFloat()
+                        cornerRadius = dp(999).toFloat()
                         setColor(Color.TRANSPARENT)
                     }
                     setOnClickListener { showPuzzleCard(seed + 1) }
@@ -537,7 +532,7 @@ class OverlayBlocker(private val context: Context) {
             val root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#FA121311"))
+                setBackgroundColor(Color.parseColor("#FC000000"))
                 setPadding(dp(24), dp(40), dp(24), dp(40))
                 isClickable = true
                 isFocusable = true
@@ -546,11 +541,11 @@ class OverlayBlocker(private val context: Context) {
             val card = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(26), dp(30), dp(26), dp(26))
+                setPadding(dp(26), dp(32), dp(26), dp(26))
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(18).toFloat()
-                    setColor(Color.parseColor("#191B18"))
-                    setStroke(dp(1), Color.parseColor("#353932"))
+                    cornerRadius = dp(28).toFloat()
+                    setColor(Color.parseColor("#111115"))
+                    setStroke(dp(1), Color.parseColor("#24FFFFFF"))
                 }
             }
 
@@ -558,38 +553,39 @@ class OverlayBlocker(private val context: Context) {
             var remaining = delaySeconds.coerceAtLeast(0)
 
             val eyebrow = TextView(context).apply {
-                text = "MINDFUL ENTRY  ·  ${appLabel.uppercase()}"
-                setTextColor(Color.parseColor("#C9A96E"))
-                textSize = 10.5f
+                text = "BREATHE · ${appLabel.uppercase()}"
+                setTextColor(Color.parseColor("#8CFFDD"))
+                textSize = 11f
                 letterSpacing = 0.14f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             }
 
             val title = TextView(context).apply {
-                text = if (delaySeconds > 0) "Take a brief pause" else "Why are you opening $appLabel?"
-                setTextColor(Color.parseColor("#ECE8DF"))
-                textSize = 24f
-                typeface = Typeface.SERIF
+                text = if (delaySeconds > 0) "One breath before scrolling." else "Why are you opening $appLabel?"
+                setTextColor(Color.parseColor("#FFFFFF"))
+                textSize = 26f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                letterSpacing = -0.03f
                 gravity = Gravity.CENTER
             }
 
             val countdownView = TextView(context).apply {
                 text = if (remaining > 0) "${remaining}s" else "Ready"
-                setTextColor(Color.parseColor("#C9A96E"))
-                textSize = 44f
-                typeface = Typeface.SERIF
+                setTextColor(Color.parseColor("#E2C9FF"))
+                textSize = 48f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 gravity = Gravity.CENTER
                 visibility = if (delaySeconds > 0) View.VISIBLE else View.GONE
             }
 
             val promptSubtitle = TextView(context).apply {
                 text = if (showIntentPrompt) {
-                    "Pick your reason to continue — logged privately for Trigger Insights."
+                    "Pick your reason to continue — logged privately on device."
                 } else {
                     "Breathe in slowly before deciding to stay."
                 }
-                setTextColor(Color.parseColor("#9B978C"))
+                setTextColor(Color.parseColor("#9A9AA3"))
                 textSize = 13f
                 gravity = Gravity.CENTER
             }
@@ -598,14 +594,14 @@ class OverlayBlocker(private val context: Context) {
                 text = if (remaining > 0) "Wait ${remaining}s…" else if (showIntentPrompt) "Select a reason above" else "Open $appLabel"
                 isAllCaps = false
                 isEnabled = remaining <= 0 && (!showIntentPrompt || selectedReason != null)
-                setTextColor(Color.parseColor("#1B160B"))
+                setTextColor(Color.parseColor("#000000"))
                 textSize = 14.5f
                 typeface = Typeface.DEFAULT_BOLD
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
-                    setColor(if (isEnabled) Color.parseColor("#ECE8DF") else Color.parseColor("#4C4F47"))
+                    cornerRadius = dp(999).toFloat()
+                    setColor(if (isEnabled) Color.parseColor("#FFFFFF") else Color.parseColor("#3B3B44"))
                 }
-                setPadding(dp(20), dp(13), dp(20), dp(13))
+                setPadding(dp(20), dp(14), dp(20), dp(14))
                 setOnClickListener {
                     dismissInternal()
                     onAllowed(selectedReason?.takeIf { it != "NONE" })
@@ -621,8 +617,8 @@ class OverlayBlocker(private val context: Context) {
                     else -> "Open $appLabel"
                 }
                 continueBtn.background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
-                    setColor(if (ready) Color.parseColor("#ECE8DF") else Color.parseColor("#4C4F47"))
+                    cornerRadius = dp(999).toFloat()
+                    setColor(if (ready) Color.parseColor("#FFFFFF") else Color.parseColor("#3B3B44"))
                 }
             }
 
@@ -644,22 +640,22 @@ class OverlayBlocker(private val context: Context) {
                             text = label
                             isAllCaps = false
                             textSize = 12.5f
-                            setTextColor(Color.parseColor("#ECE8DF"))
+                            setTextColor(Color.parseColor("#FFFFFF"))
                             background = GradientDrawable().apply {
-                                cornerRadius = dp(10).toFloat()
-                                setColor(Color.parseColor("#232622"))
-                                setStroke(dp(1), Color.parseColor("#3B3F38"))
+                                cornerRadius = dp(999).toFloat()
+                                setColor(Color.parseColor("#1D1D24"))
+                                setStroke(dp(1), Color.parseColor("#26FFFFFF"))
                             }
-                            setPadding(dp(10), dp(10), dp(10), dp(10))
+                            setPadding(dp(10), dp(11), dp(10), dp(11))
                             setOnClickListener {
                                 selectedReason = key
                                 chips.forEach { (k, b) ->
                                     val active = k == key
-                                    b.setTextColor(if (active) Color.parseColor("#1B160B") else Color.parseColor("#ECE8DF"))
+                                    b.setTextColor(if (active) Color.parseColor("#000000") else Color.parseColor("#FFFFFF"))
                                     b.background = GradientDrawable().apply {
-                                        cornerRadius = dp(10).toFloat()
-                                        setColor(if (active) Color.parseColor("#C9A96E") else Color.parseColor("#232622"))
-                                        setStroke(dp(1), if (active) Color.parseColor("#C9A96E") else Color.parseColor("#3B3F38"))
+                                        cornerRadius = dp(999).toFloat()
+                                        setColor(if (active) Color.parseColor("#8CFFDD") else Color.parseColor("#1D1D24"))
+                                        setStroke(dp(1), if (active) Color.parseColor("#8CFFDD") else Color.parseColor("#26FFFFFF"))
                                     }
                                 }
                                 refreshContinueState()
@@ -675,17 +671,17 @@ class OverlayBlocker(private val context: Context) {
             }
 
             val goHomeBtn = Button(context).apply {
-                text = "Never mind — go home"
+                text = "Never mind — leave app"
                 isAllCaps = false
-                setTextColor(Color.parseColor("#79B7A2"))
+                setTextColor(Color.parseColor("#8CFFDD"))
                 textSize = 13.5f
                 typeface = Typeface.DEFAULT_BOLD
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(1), Color.parseColor("#4D79B7A2"))
+                    cornerRadius = dp(999).toFloat()
+                    setColor(Color.parseColor("#11241E"))
+                    setStroke(dp(1), Color.parseColor("#4D8CFFDD"))
                 }
-                setPadding(dp(20), dp(11), dp(20), dp(11))
+                setPadding(dp(20), dp(13), dp(20), dp(13))
                 setOnClickListener {
                     dismissInternal()
                     val home = Intent(Intent.ACTION_MAIN).apply {
@@ -742,14 +738,14 @@ class OverlayBlocker(private val context: Context) {
         Button(context).apply {
             text = label
             isAllCaps = false
-            setTextColor(Color.parseColor("#1B160B"))
+            setTextColor(Color.parseColor("#000000"))
             textSize = 14.5f
             typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
-                cornerRadius = dp(10).toFloat()
-                setColor(Color.parseColor("#ECE8DF"))
+                cornerRadius = dp(999).toFloat()
+                setColor(Color.parseColor("#FFFFFF"))
             }
-            setPadding(dp(20), dp(12), dp(20), dp(12))
+            setPadding(dp(20), dp(13), dp(20), dp(13))
             setOnClickListener { onClick() }
         }
 

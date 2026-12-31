@@ -116,33 +116,28 @@ fun SchedulesScreen(
                         isEnabled = true
                     )
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(999.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Rounded.Add, null) },
-                text = { Text("New schedule") }
+                text = { Text("New rule", fontWeight = FontWeight.Bold) },
+                modifier = Modifier.padding(bottom = 84.dp)
             )
         }
     ) { innerPadding ->
         val now = remember { LocalDateTime.now() }
         val cardBorder = classicCardBorder()
         LazyColumn(
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 36.dp, bottom = 180.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             item {
+                Text("Rules", style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    "TIMETABLE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text("Schedules", style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    "Quiet hours and weekday rules (overnight ranges supported).",
+                    "Automated schedules & overnight protection.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -152,7 +147,7 @@ fun SchedulesScreen(
             items(schedules, key = { it.id }) { schedule ->
                 val isNowActive = BlockingRules.isScheduleActiveAt(schedule, now) && schedule.packages.isNotEmpty()
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = cardBorder,
                     modifier = Modifier

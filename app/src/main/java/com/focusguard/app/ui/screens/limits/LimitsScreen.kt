@@ -157,7 +157,10 @@ fun LimitsScreen(
             if (sectionTab == 1) {
                 FloatingActionButton(
                     onClick = { showCreateGroup = true },
-                    containerColor = MaterialTheme.colorScheme.primary
+                    shape = RoundedCornerShape(999.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(bottom = 84.dp)
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = "New group")
                 }
@@ -168,28 +171,23 @@ fun LimitsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .padding(top = 24.dp)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Text(
-                    "ALLOWANCES & FRICTION",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    if (sectionTab == 0) "App Limits" else "Shared Groups",
+                    if (sectionTab == 0) "Blocks" else "Shared Groups",
                     style = MaterialTheme.typography.headlineLarge
                 )
                 Text(
-                    if (sectionTab == 0) "Time caps, launch limits, delay-to-open & intent prompts."
-                    else "Pool daily budgets across multiple distracting apps.",
+                    if (sectionTab == 0) "Time caps, launch limits & pre-open pauses."
+                    else "One combined budget across multiple apps.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                // Segmented Apps | Groups switch
+                Spacer(modifier = Modifier.height(14.dp))
+                // Segmented Apps | Groups capsule
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(999.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
@@ -198,15 +196,15 @@ fun LimitsScreen(
                         listOf("Apps (${limits.count { it.isEnabled }})" to 0, "Groups (${groups.count { it.isEnabled }})" to 1).forEach { (title, idx) ->
                             val selected = sectionTab == idx
                             Surface(
-                                shape = RoundedCornerShape(9.dp),
+                                shape = RoundedCornerShape(999.dp),
                                 color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .clip(RoundedCornerShape(999.dp))
                                     .clickable { sectionTab = idx }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(vertical = 9.dp),
+                                    modifier = Modifier.padding(vertical = 10.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -227,7 +225,7 @@ fun LimitsScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Search installed apps…") },
+                        placeholder = { Text("Search apps…") },
                         leadingIcon = { Icon(Icons.Outlined.Search, null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
@@ -235,22 +233,22 @@ fun LimitsScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, shape = RoundedCornerShape(10.dp), label = { Text("All") })
-                        FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, shape = RoundedCornerShape(10.dp), label = { Text("Limited (${limits.size})") })
-                        FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, shape = RoundedCornerShape(10.dp), label = { Text("Used today") })
+                        FilterChip(selected = filterMode == 0, onClick = { filterMode = 0 }, shape = RoundedCornerShape(999.dp), label = { Text("All") })
+                        FilterChip(selected = filterMode == 1, onClick = { filterMode = 1 }, shape = RoundedCornerShape(999.dp), label = { Text("Limited (${limits.size})") })
+                        FilterChip(selected = filterMode == 2, onClick = { filterMode = 2 }, shape = RoundedCornerShape(999.dp), label = { Text("Used today") })
                     }
                 }
             }
 
             if (sectionTab == 0) {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 128.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(filtered, key = { it.packageName }) { app ->
                         val limit = limitMap[app.packageName]
